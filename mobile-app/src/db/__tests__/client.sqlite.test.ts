@@ -3,38 +3,30 @@
 // Node's built-in `node:sqlite`, adapted to the expo-sqlite async API.
 // This checks the migrations and every SQL statement the app runs.
 
-jest.mock('expo-sqlite', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { DatabaseSync } = require('node:sqlite');
-  const db = new DatabaseSync(':memory:');
-  const norm = (params: unknown[]) => (params.length === 1 && Array.isArray(params[0]) ? params[0] : params);
-  const api = {
-    execAsync: async (sql: string) => db.exec(sql),
-    getFirstAsync: async (sql: string, ...p: unknown[]) => db.prepare(sql).get(...norm(p)) ?? null,
-    getAllAsync: async (sql: string, ...p: unknown[]) => db.prepare(sql).all(...norm(p)),
-    runAsync: async (sql: string, ...p: unknown[]) => db.prepare(sql).run(...norm(p)),
-    withTransactionAsync: async (task: () => Promise<void>) => {
-      db.exec('BEGIN');
-      try {
-        await task();
-        db.exec('COMMIT');
-      } catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-      }
-    },
-  };
-  return { openDatabaseAsync: async () => api, __db: db };
-});
+jest.mock('expo-sqlite', () => require('@/test-utils/fakeSqlite').createFakeSqlite({ cipher: false }));
+
+const mockSecure = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'whenUnlockedThisDeviceOnly',
+  getItemAsync: jest.fn(async (k: string) => mockSecure.get(k) ?? null),
+  setItemAsync: jest.fn(async (k: string, v: string) => void mockSecure.set(k, v)),
+  deleteItemAsync: jest.fn(async (k: string) => void mockSecure.delete(k)),
+}));
 
 import * as SQLite from 'expo-sqlite';
 
 import * as client from '../client';
 import { migrations } from '../migrations';
+import type { FakeSqlite } from '@/test-utils/fakeSqlite';
 
-const raw = (SQLite as unknown as { __db: { prepare: (s: string) => { get: () => unknown; all: () => unknown[] } } }).__db;
+const raw = (SQLite as unknown as FakeSqlite).__raw('hashguard.db');
 
 describe('SQLite client', () => {
+  it('uses the plain database and reports it when SQLCipher is missing (Expo Go)', async () => {
+    expect(await client.isEncrypted()).toBe(false);
+    expect(mockSecure.size).toBe(0); // no key is created for a plain database
+  });
+
   it('runs every migration and records the schema version', async () => {
     await client.all('evidence'); // opens the database
     expect(raw.prepare('PRAGMA user_version').get()).toEqual({ user_version: migrations.length });

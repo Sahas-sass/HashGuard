@@ -29,6 +29,7 @@ type AuthState = {
   setAppLock: (on: boolean) => Promise<void>;
   setBiometrics: (on: boolean) => Promise<void>;
   setQuickExit: (on: boolean) => Promise<void>;
+  setBlockScreenshots: (on: boolean) => Promise<void>;
   /** Removes the PIN and preferences; the app returns to first-run setup. */
   resetAll: () => Promise<void>;
 };
@@ -91,6 +92,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
     setAppLock: (on) => savePrefs({ appLock: on }),
 
     setQuickExit: (on) => savePrefs({ quickExit: on }),
+
+    setBlockScreenshots: (on) => savePrefs({ blockScreenshots: on }),
 
     setBiometrics: async (on) => {
       if (on && !(await auth.biometricsAvailable())) return;

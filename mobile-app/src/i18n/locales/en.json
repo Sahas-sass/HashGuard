@@ -147,7 +147,14 @@
     "deleteAllConfirm": "Delete everything",
     "storageNote": "Everything HashGuard saves stays on this phone. Nothing is uploaded.",
     "textSizeBody": "HashGuard follows your phone’s text size. To make text bigger, change it in your phone’s display or accessibility settings.",
-    "themeBody": "HashGuard uses a calm light theme. A dark theme is planned."
+    "themeBody": "HashGuard uses a calm light theme. A dark theme is planned.",
+    "blockScreenshots": "Block screenshots",
+    "blockScreenshotsSub": "Hide the app in screenshots and recent apps",
+    "encryption": "Storage encryption",
+    "encryptionOn": "On",
+    "encryptionOff": "Off",
+    "encryptionOnSub": "Your records are encrypted on this phone",
+    "encryptionOffSub": "Only available in the installed app, not in Expo Go or the web preview"
   },
   "quickCheck": {
     "title": "Quick Safety Check",
@@ -186,7 +193,7 @@
     "version": "Version {{version}}",
     "body": "HashGuard is a privacy-first space to help people stay safer online: keep private records, get calm guidance and reach people they trust.",
     "promisesTitle": "Our privacy promises",
-    "promise1": "Everything you save stays on this phone.",
+    "promise1": "Everything you save stays on this phone, encrypted in the installed app.",
     "promise2": "No account, no tracking and no ads.",
     "promise3": "Your PIN is never stored, only a scrambled fingerprint of it.",
     "promise4": "You can delete all your data at any time in Settings.",

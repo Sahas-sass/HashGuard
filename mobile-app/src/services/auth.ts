@@ -35,9 +35,11 @@ export type AuthPrefs = {
   biometrics: boolean;
   /** Shake the phone to jump to the neutral screen and lock. */
   quickExit: boolean;
+  /** Hide the app from screenshots, recordings and the recent-apps view. */
+  blockScreenshots: boolean;
 };
 
-export const defaultPrefs: AuthPrefs = { onboarded: false, appLock: true, biometrics: false, quickExit: true };
+export const defaultPrefs: AuthPrefs = { onboarded: false, appLock: true, biometrics: false, quickExit: true, blockScreenshots: true };
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');

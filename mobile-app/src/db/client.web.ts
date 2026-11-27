@@ -51,3 +51,8 @@ export async function remove(table: TableName, keyValue: string): Promise<void> 
 export async function clearAll(): Promise<void> {
   for (const t of Object.keys(tables) as TableName[]) globalThis.localStorage?.removeItem(key(t));
 }
+
+/** The browser preview never encrypts (it is for demos only). */
+export async function isEncrypted(): Promise<boolean> {
+  return false;
+}

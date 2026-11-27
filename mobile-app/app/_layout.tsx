@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { useQuickExit } from '@/hooks/useQuickExit';
+import { useScreenPrivacy } from '@/hooks/useScreenPrivacy';
 import '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDataStore } from '@/store/useDataStore';
@@ -34,6 +35,7 @@ export default function RootLayout() {
   const dataLoaded = useDataStore((s) => s.loaded);
   const loadData = useDataStore((s) => s.load);
   useQuickExit();
+  useScreenPrivacy();
 
   useEffect(() => {
     init();

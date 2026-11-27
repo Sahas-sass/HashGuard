@@ -1,7 +1,7 @@
 // Settings (Figma: "Settings"). Grouped rows for account, privacy,
 // accessibility and app preferences.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
@@ -18,7 +18,9 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { Toggle } from '@/components/ui/Toggle';
+import { Chip } from '@/components/ui/Chip';
 import { loadDemoData } from '@/data/demo';
+import { isEncrypted } from '@/db/client';
 import { quickExit } from '@/hooks/useQuickExit';
 import { appLanguage, languageNames } from '@/i18n/language';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -35,6 +37,12 @@ export default function SettingsScreen() {
   const setAppLock = useAuthStore((s) => s.setAppLock);
   const setBiometrics = useAuthStore((s) => s.setBiometrics);
   const setQuickExit = useAuthStore((s) => s.setQuickExit);
+  const setBlockScreenshots = useAuthStore((s) => s.setBlockScreenshots);
+  const [encrypted, setEncrypted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    isEncrypted().then(setEncrypted, () => setEncrypted(false));
+  }, []);
 
   const loadData = useDataStore((s) => s.load);
   const wipe = useDataStore((s) => s.wipe);
@@ -126,6 +134,18 @@ export default function SettingsScreen() {
           right={<Toggle value={prefs.quickExit} onValueChange={setQuickExit} accessibilityLabel={t('settings.quickExit')} />}
         />
         <ListRow
+          title={t('settings.blockScreenshots')}
+          subtitle={t('settings.blockScreenshotsSub')}
+          icon={<EyeOffIcon />}
+          right={
+            <Toggle
+              value={prefs.blockScreenshots}
+              onValueChange={setBlockScreenshots}
+              accessibilityLabel={t('settings.blockScreenshots')}
+            />
+          }
+        />
+        <ListRow
           title={t('settings.privateNotifications')}
           subtitle={t('settings.privateNotificationsSub')}
           icon={<BellIcon />}
@@ -184,6 +204,19 @@ export default function SettingsScreen() {
 
       <GroupLabel>{t('settings.groupData')}</GroupLabel>
       <ListGroup>
+        <ListRow
+          title={t('settings.encryption')}
+          subtitle={encrypted ? t('settings.encryptionOnSub') : t('settings.encryptionOffSub')}
+          icon={<LockIcon />}
+          right={
+            encrypted === null ? null : (
+              <Chip
+                label={encrypted ? t('settings.encryptionOn') : t('settings.encryptionOff')}
+                tone={encrypted ? 'success' : 'neutral'}
+              />
+            )
+          }
+        />
         <ListRow
           title={t('settings.loadDemo')}
           subtitle={t('settings.loadDemoSub')}
