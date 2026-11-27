@@ -381,5 +381,96 @@
     "offTitle": "Turn off emergency PIN?",
     "offBody": "Only your main PIN will unlock HashGuard.",
     "offConfirm": "Turn off"
+  },
+  "threat": {
+    "title": "Threat Assistant",
+    "subtitle": "Understand a worrying message",
+    "privacy": "The text is checked on this device and is not saved or sent anywhere.",
+    "inputLabel": "Paste the message",
+    "placeholder": "Paste or type the message you received (English, Sinhala, Tamil or Singlish)",
+    "check": "Check message",
+    "urgentTitle": "This message mentions harm",
+    "urgentBody": "If you or someone else is in danger, call the police on 119. If you feel overwhelmed, call 1926 to talk to someone.",
+    "level": {
+      "none": "No signs found",
+      "low": "Be careful",
+      "some": "Warning signs",
+      "high": "High risk"
+    },
+    "headline": {
+      "none": "No common warning signs found",
+      "low": "A small thing to be careful about",
+      "some": "Some warning signs found",
+      "high": "Serious warning signs found"
+    },
+    "why": "Why it was flagged",
+    "matched": "Matched:",
+    "guidance": {
+      "none": "This check looks for common patterns only and can miss things. If the message still worries you, trust that feeling and talk to someone you trust.",
+      "low": "Be careful with links and requests from people you do not know. Do not share codes, passwords or money.",
+      "some": "You do not have to reply or do what they ask. Keep a private record and talk to someone you trust.",
+      "high": "This looks like a serious threat. Do not pay, send anything or reply. Keep a private record, and get help from someone you trust or a helpline."
+    },
+    "preserve": "Preserve evidence",
+    "support": "Get support",
+    "disclaimer": "This assistant is a guide, not a legal decision or emergency service. It can miss warning signs or flag harmless text. If you are in danger, call 119.",
+    "sign": {
+      "expose": {
+        "label": "Threat to share or expose",
+        "explain": "They may be threatening to share photos, videos or chats unless you do what they ask. This is blackmail, and it is not your fault."
+      },
+      "violence": {
+        "label": "Threat of violence",
+        "explain": "The message threatens to hurt you or someone close to you. Take it seriously and get help."
+      },
+      "selfHarm": {
+        "label": "Telling you to harm yourself",
+        "explain": "No one has the right to say this to you. You matter, and support is available any time."
+      },
+      "images": {
+        "label": "Request for private images",
+        "explain": "Asking for private or intimate photos or videos is a common warning sign of grooming or sextortion."
+      },
+      "money": {
+        "label": "Demand for money or payment",
+        "explain": "Asking for money, gift cards, reloads or fees is a sign of blackmail or a scam."
+      },
+      "account": {
+        "label": "Asking for codes or passwords",
+        "explain": "No real company or friend needs your OTP, PIN or password. Sharing it can let someone take over your account."
+      },
+      "scam": {
+        "label": "Prize or easy-money offer",
+        "explain": "Surprise prizes, lotteries and easy-money jobs are common scams to get your details or money."
+      },
+      "impersonation": {
+        "label": "Pretending to be an authority",
+        "explain": "Scammers pretend to be the police, a bank or a court to scare you. Contact the organisation yourself using an official number."
+      },
+      "grooming": {
+        "label": "Grooming signs",
+        "explain": "Questions about your age, being alone or keeping things from your family are warning signs of grooming."
+      },
+      "harassment": {
+        "label": "Harassment or stalking",
+        "explain": "Insults, following you or saying they know where you are is harassment. You can block, report and keep a record."
+      },
+      "secrecy": {
+        "label": "Pressure to keep it secret",
+        "explain": "Being told not to tell anyone, or to delete messages, can be a way to stop you getting help."
+      },
+      "urgency": {
+        "label": "Time pressure",
+        "explain": "Deadlines like “now”, “tonight” or “within 24 hours” are used to rush you into a decision."
+      },
+      "manipulation": {
+        "label": "Guilt or emotional pressure",
+        "explain": "Making you feel guilty or saying no one will believe you is a way to control you."
+      },
+      "link": {
+        "label": "Contains a link",
+        "explain": "Links in unexpected messages can lead to fake login pages. Do not enter your details from a link you were sent."
+      }
+    }
   }
 }
