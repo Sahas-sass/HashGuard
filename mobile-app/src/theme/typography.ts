@@ -4,7 +4,7 @@
 // Weights and letter-spacing follow Figma. Font sizes follow the README
 // design-system scale instead: the Figma frames use very small text
 // (7–10 px body), which is too small to read on a real phone.
-import type { TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 export type Language = 'en' | 'si' | 'ta';
 export type FontWeight = 'regular' | 'medium' | 'semibold' | 'bold' | 'extrabold';
@@ -34,8 +34,12 @@ export const fontFamilies: Record<Language, Record<FontWeight, string>> = {
   },
 };
 
-/** Serif italic used only for the "H" in the logo mark. */
-export const logoFontFamily = 'serif';
+/** Serif used only for the "H" in the logo mark (Georgia in Figma). */
+export const logoFontFamily = Platform.select({
+  ios: 'Georgia',
+  web: 'Georgia, "Times New Roman", serif',
+  default: 'serif',
+});
 
 export function fontFamilyFor(language: Language, weight: FontWeight = 'regular'): string {
   return fontFamilies[language][weight];

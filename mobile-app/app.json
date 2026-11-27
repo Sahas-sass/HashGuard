@@ -6,7 +6,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FFF8FB",
+    "backgroundColor": "#FFFAFF",
     "android": {
       "package": "org.nexio.sevana",
       "allowBackup": false,
@@ -31,7 +31,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFF8FB"
+          "backgroundColor": "#FFFAFF"
         }
       ],
       "expo-font",
