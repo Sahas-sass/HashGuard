@@ -1,6 +1,7 @@
 // Add a trusted contact. Not in Figma; uses the Add Evidence form styling.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
@@ -10,6 +11,7 @@ import { FilterPills } from '@/components/ui/FilterPills';
 import { Input } from '@/components/ui/Input';
 import { useDataStore } from '@/store/useDataStore';
 import type { ContactPreference } from '@/types';
+import { formatPhone, normalizePhone } from '@/utils/phone';
 import { colors, spacing, textStyle } from '@/theme';
 
 const preferences = [
@@ -26,11 +28,15 @@ export default function AddContactScreen() {
   const [name, setName] = useState(existing?.name ?? '');
   const [relationship, setRelationship] = useState(existing?.relationship ?? '');
   const [prefers, setPrefers] = useState<ContactPreference>(existing?.prefers ?? 'Message');
+  const { t } = useTranslation();
+  const [phoneText, setPhoneText] = useState(existing?.phone ? formatPhone(existing.phone) : '');
+  const phone = normalizePhone(phoneText);
+  const phoneInvalid = phoneText.trim().length > 0 && phone === null;
 
-  const canSave = name.trim().length > 0 && relationship.trim().length > 0;
+  const canSave = name.trim().length > 0 && relationship.trim().length > 0 && !phoneInvalid;
 
   const save = async () => {
-    const fields = { name: name.trim(), relationship: relationship.trim(), prefers };
+    const fields = { name: name.trim(), relationship: relationship.trim(), prefers, phone };
     if (existing) await updateContact({ ...existing, ...fields });
     else await addContact(fields);
     router.back();
@@ -46,6 +52,17 @@ export default function AddContactScreen() {
         value={relationship}
         onChangeText={setRelationship}
         placeholder="For example: aunt, teacher, friend"
+        style={styles.field}
+      />
+
+      <Input
+        label={t('contact.phone')}
+        value={phoneText}
+        onChangeText={setPhoneText}
+        placeholder="077 123 4567"
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        hint={phoneInvalid ? t('contact.phoneInvalid') : t('contact.phoneHint')}
         style={styles.field}
       />
 

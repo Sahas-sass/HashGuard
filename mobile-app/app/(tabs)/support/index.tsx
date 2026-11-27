@@ -1,10 +1,9 @@
 // Trusted Circle (Figma: "Support 01"). Prepare a message for someone you
 // trust and manage trusted contacts.
-import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import * as SMS from 'expo-sms';
 import { useCallback, useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import EditIcon from '../../../assets/icons/edit.svg';
 import SupportHeroPeople from '../../../assets/icons/support-hero-people.svg';
@@ -18,25 +17,21 @@ import { Toast } from '@/components/ui/Toast';
 import { useDataStore } from '@/store/useDataStore';
 import { isSample } from '@/data/demo';
 import i18n from '@/i18n';
+import { formatPhone } from '@/utils/phone';
+import { callNumber } from '@/utils/reachOut';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
-
-const PREPARED_MESSAGE = 'Something online is worrying me. Can we talk when you have a moment?';
 
 export default function TrustedCircleScreen() {
   const contacts = useDataStore((s) => s.contacts);
   const remove = useDataStore((s) => s.removeContact);
+  const { t } = useTranslation();
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
 
-  // Opens the phone's message app with a prepared draft. Nothing is sent
-  // unless the person sends it themselves.
-  const prepareMessage = async () => {
-    if (Platform.OS !== 'web' && (await SMS.isAvailableAsync())) {
-      await SMS.sendSMSAsync([], PREPARED_MESSAGE);
-      return;
-    }
-    await Clipboard.setStringAsync(PREPARED_MESSAGE);
-    setToast('Message copied. Paste it where you like.');
+  // Opens the message screen; the person chooses if and when to send.
+  const prepareMessage = () => router.push('/support/trusted-circle/message');
+  const call = async (phone: string) => {
+    if (!(await callNumber(phone))) setToast(t('message.callUnavailable'));
   };
 
   return (
@@ -80,6 +75,23 @@ export default function TrustedCircleScreen() {
                 <Text style={styles.meta}>
                   {c.relationship} · Prefers {c.prefers}
                 </Text>
+                {c.phone ? <Text style={styles.meta}>{formatPhone(c.phone)}</Text> : null}
+                <View style={styles.reach}>
+                  {c.phone ? (
+                    <Pressable onPress={() => call(c.phone!)} accessibilityRole="button" accessibilityLabel={t('message.callA11y', { name: c.name })} hitSlop={6} style={styles.reachButton}>
+                      <Text style={styles.reachText}>{t('message.call')}</Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/support/trusted-circle/message', params: { id: c.id } })}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('message.messageA11y', { name: c.name })}
+                    hitSlop={6}
+                    style={styles.reachButton}
+                  >
+                    <Text style={styles.reachText}>{t('message.message')}</Text>
+                  </Pressable>
+                </View>
               </View>
               <IconButton label={`Edit ${c.name}`} onPress={() => router.push({ pathname: '/support/trusted-circle/add', params: { id: c.id } })}>
                 <EditIcon />
@@ -134,6 +146,9 @@ const styles = StyleSheet.create({
   heroBody: { ...textStyle('caption'), color: colors.textSecondary, marginTop: spacing.xs },
   pressed: { opacity: 0.85 },
 
+  reach: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+  reachButton: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.iconTileLavender },
+  reachText: { ...textStyle('label'), color: colors.primary },
   list: { gap: spacing.sm + 2 },
   contact: {
     flexDirection: 'row',

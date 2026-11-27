@@ -263,5 +263,86 @@
     "none": "None",
     "aboutTitle": "About the fingerprints",
     "about": "Each fingerprint is a SHA-256 hash made on the phone when the record or photo was saved. Hashing the original file again and getting the same value shows it has not been changed. Photos in this PDF are copies for viewing; the originals stay in the app."
+  },
+  "helplines": {
+    "title": "Helplines in Sri Lanka",
+    "urgent": "If you are in danger right now, call 119.",
+    "call": "Call {{number}}",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+    "source": "Source: {{source}}",
+    "checked": "Numbers checked on {{date}}. If a number does not work, call 119.",
+    "guides": "Guides",
+    "more": "More helplines",
+    "numberLabel": "Number {{number}}",
+    "police": {
+      "name": "Police emergency",
+      "desc": "If you or someone else is in danger right now."
+    },
+    "child": {
+      "name": "Child protection helpline (NCPA)",
+      "desc": "For anyone under 18, or an adult worried about a child. Free, 24 hours, in Sinhala, Tamil and English."
+    },
+    "women": {
+      "name": "Women’s helpline",
+      "desc": "Support for women facing violence or abuse, including online. Free, 24 hours, in Sinhala, Tamil and English."
+    },
+    "cert": {
+      "name": "Sri Lanka CERT (cyber incidents)",
+      "desc": "Report hacked accounts, fake profiles, online scams or harassment. You can also email report@cert.gov.lk."
+    },
+    "mentalHealth": {
+      "name": "Mental health helpline",
+      "desc": "Someone to talk to if you feel overwhelmed. Free, 24 hours, by call, text or WhatsApp."
+    }
+  },
+  "message": {
+    "title": "Message someone you trust",
+    "titleTo": "Message {{name}}",
+    "subtitle": "You choose if and when to send it",
+    "choose": "Choose a message",
+    "edit": "Your message",
+    "templateTalk": "Something online is worrying me. Can we talk when you have a moment?",
+    "templateUrgent": "I need help with something that is happening online. Can you call me as soon as you can?",
+    "templateReport": "Something happened online and I want to report it. Could you help me with the next steps?",
+    "sms": "Open in SMS",
+    "whatsapp": "Open in WhatsApp",
+    "copy": "Copy message",
+    "copied": "Message copied",
+    "smsUnavailable": "SMS is not available here. The message was copied instead.",
+    "whatsappUnavailable": "Could not open WhatsApp.",
+    "addPhone": "Add a phone number to send it straight to them",
+    "note": "Nothing is sent until you press send in the other app.",
+    "call": "Call",
+    "message": "Message",
+    "callA11y": "Call {{name}}",
+    "messageA11y": "Message {{name}}",
+    "callUnavailable": "Calling is not available on this device."
+  },
+  "contact": {
+    "phone": "Phone number (optional)",
+    "phoneHint": "Used only to call or message them from this phone.",
+    "phoneInvalid": "That does not look like a phone number."
+  },
+  "pack": {
+    "title": "Report pack",
+    "subtitle": "Review before you share",
+    "notice": "HashGuard prepares information only. It does not submit reports automatically.",
+    "choose": "Records to include ({{count}} of {{total}})",
+    "preview": "Report text",
+    "pdf": "Create PDF report",
+    "copy": "Copy report text",
+    "pdfNote": "The PDF opens your share options. You choose who receives it.",
+    "copied": "Report text copied",
+    "copiedSaved": "Report text copied and saved to Cases",
+    "pickOne": "Choose at least one record for the PDF",
+    "caseTitle": "Platform report",
+    "caseSummaryText": "Report text prepared and copied for sharing.",
+    "caseSummaryPdf": "PDF report prepared for sharing.",
+    "noRecordsLine": "• (No records saved yet)",
+    "textSummary": "Summary of concern",
+    "textConcern": "I am reporting repeated unwanted online contact.",
+    "textRecords": "Evidence records (stored privately on my device):",
+    "textRequest": "I would like this content reviewed and removed."
   }
 }

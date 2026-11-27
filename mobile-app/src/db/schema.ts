@@ -59,6 +59,7 @@ export const tables = {
       name: 'TEXT',
       relationship: 'TEXT',
       prefers: 'TEXT', // 'Call' | 'Message'
+      phone: 'TEXT', // optional, E.164 (e.g. +94771234567); added in migration 3
       createdAt: 'INTEGER',
     },
     orderBy: { column: 'createdAt', direction: 'ASC' },

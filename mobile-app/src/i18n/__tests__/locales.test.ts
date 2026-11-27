@@ -43,7 +43,7 @@ describe.each([
   it('is actually translated (not left in English)', () => {
     const same = Object.keys(english).filter((k) => other[k] === english[k] && !/^events\./.test(k));
     // Brand names, "English" itself and number/unit-only texts may stay the same.
-    const allowed = ['common.quickExit', 'report.photoSize'];
+    const allowed = ['common.quickExit', 'report.photoSize', 'helplines.whatsapp'];
     expect(same.filter((k) => !allowed.includes(k) && english[k] !== 'English')).toEqual([]);
   });
 });

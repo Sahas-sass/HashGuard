@@ -8,6 +8,7 @@ const toContact = (r: Row): TrustedContact => ({
   name: String(r.name),
   relationship: String(r.relationship ?? ''),
   prefers: r.prefers === 'Call' ? 'Call' : 'Message',
+  phone: r.phone ? String(r.phone) : null,
   createdAt: Number(r.createdAt),
 });
 
@@ -16,7 +17,7 @@ export async function listContacts(): Promise<TrustedContact[]> {
 }
 
 export async function saveContact(contact: TrustedContact): Promise<void> {
-  await db.upsert('contacts', { ...contact });
+  await db.upsert('contacts', { ...contact, phone: contact.phone ?? null });
 }
 
 export async function deleteContact(id: string): Promise<void> {

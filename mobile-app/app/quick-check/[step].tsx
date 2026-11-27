@@ -9,10 +9,12 @@ import ArrowRightPurple from '../../assets/icons/arrow-right-purple.svg';
 import HeroShield from '../../assets/icons/evidence-hero-shield.svg';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { ScrollScreen } from '@/components/layout/ScrollScreen';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { GradientView } from '@/components/ui/GradientView';
 import { ListRow } from '@/components/ui/ListRow';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { callNumber } from '@/utils/reachOut';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 type Answer = 'yes' | 'no' | 'unsure';
@@ -86,6 +88,10 @@ function Result({ unsafe, pressured }: { unsafe: boolean; pressured: boolean }) 
         <View style={styles.urgent} accessibilityRole="alert">
           <Text style={styles.urgentTitle}>{t('quickCheck.urgentTitle')}</Text>
           <Text style={styles.urgentBody}>{t('quickCheck.urgentBody')}</Text>
+          <View style={styles.urgentActions}>
+            <Button variant="danger" label={t('helplines.call', { number: '119' })} onPress={() => callNumber('119')} style={styles.urgentButton} />
+            <Button variant="secondary" label={t('helplines.more')} onPress={() => router.push('/support/resources')} style={styles.urgentButton} />
+          </View>
         </View>
       ) : null}
 
@@ -141,6 +147,8 @@ const styles = StyleSheet.create({
   urgent: { marginTop: spacing.lg, padding: spacing.lg, borderRadius: radius.md + 4, backgroundColor: colors.dangerSoft },
   urgentTitle: { ...textStyle('bodyStrong'), color: colors.danger },
   urgentBody: { ...textStyle('body'), fontSize: 14, color: colors.text, marginTop: 2 },
+  urgentActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  urgentButton: { flexGrow: 1 },
   intro: { alignItems: 'center', paddingTop: spacing.xl, paddingHorizontal: spacing.md },
   tile: { width: 84, height: 84, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   resultTitle: {

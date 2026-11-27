@@ -55,5 +55,7 @@ export type TrustedContact = {
   name: string;
   relationship: string;
   prefers: ContactPreference;
+  /** Optional phone number in E.164 form, e.g. +94771234567. */
+  phone?: string | null;
   createdAt: number;
 };

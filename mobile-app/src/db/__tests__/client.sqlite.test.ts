@@ -34,6 +34,11 @@ describe('SQLite client', () => {
     expect(names).toEqual(expect.arrayContaining(['cases', 'checklist', 'contacts', 'evidence', 'timeline']));
   });
 
+  it('adds the contact phone column without clashing with the first migration', () => {
+    const cols = (raw.prepare('PRAGMA table_info(contacts)').all() as { name: string }[]).map((c) => c.name);
+    expect(cols).toEqual(['id', 'name', 'relationship', 'prefers', 'createdAt', 'phone']);
+  });
+
   it('inserts, replaces, orders and deletes rows', async () => {
     await client.upsert('evidence', { id: 'A', type: 'message', title: 'Old', description: '', fingerprint: null, status: 'draft', createdAt: 1 });
     await client.upsert('evidence', { id: 'B', type: 'link', title: 'New', description: '', fingerprint: 'f', status: 'secured', createdAt: 2 });

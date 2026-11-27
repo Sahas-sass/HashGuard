@@ -101,6 +101,19 @@ describe('cases', () => {
   });
 });
 
+describe('trusted contacts', () => {
+  it('keeps an optional phone number across a reload', async () => {
+    await useDataStore.getState().addContact({ name: 'Maya', relationship: 'Aunt', prefers: 'Call', phone: '+94771234567' });
+    await useDataStore.getState().addContact({ name: 'Nimal', relationship: 'Teacher', prefers: 'Message' });
+    useDataStore.setState({ contacts: [] });
+    await useDataStore.getState().load();
+    expect(useDataStore.getState().contacts.map((c) => [c.name, c.phone])).toEqual([
+      ['Maya', '+94771234567'],
+      ['Nimal', null],
+    ]);
+  });
+});
+
 describe('checklists', () => {
   it('remembers ticked items across reloads', async () => {
     await useDataStore.getState().toggleChecked('plan:2');
