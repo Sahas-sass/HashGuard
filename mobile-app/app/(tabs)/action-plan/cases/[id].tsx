@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { FilterPills } from '@/components/ui/FilterPills';
 import { caseStatusChip } from '@/data/sampleCases';
+import { useReportExport } from '@/hooks/useReportExport';
 import { useDataStore } from '@/store/useDataStore';
 import type { CaseStatus } from '@/types';
 import { formatDate } from '@/utils/format';
@@ -20,6 +21,8 @@ export default function CaseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = useDataStore((s) => s.cases.find((c) => c.id === id));
   const setCaseStatus = useDataStore((s) => s.setCaseStatus);
+  const evidence = useDataStore((s) => s.evidence);
+  const { exportReport, busy: exporting } = useReportExport();
 
   if (!item) {
     return (
@@ -56,10 +59,18 @@ export default function CaseDetailScreen() {
 
       <Button
         variant="cta"
+        label={i18n.t('report.exportCase')}
+        fullWidth
+        loading={exporting}
+        onPress={() => exportReport(evidence.filter((e) => item.evidenceIds.includes(e.id)), item)}
+        style={styles.cta}
+      />
+      <Button
+        variant="secondary"
         label="Open report pack"
         fullWidth
         onPress={() => router.push('/action-plan/complaint-pack')}
-        style={styles.cta}
+        style={styles.secondary}
       />
     </TabScreen>
   );
@@ -83,4 +94,5 @@ const styles = StyleSheet.create({
   value: { fontFamily: font('regular'), fontSize: 16, lineHeight: 23, color: colors.text, marginTop: 2 },
   statusRow: { marginTop: spacing.sm },
   cta: { marginTop: spacing.xl },
+  secondary: { marginTop: spacing.sm + 2 },
 });

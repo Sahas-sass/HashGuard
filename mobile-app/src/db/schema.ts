@@ -63,6 +63,25 @@ export const tables = {
     },
     orderBy: { column: 'createdAt', direction: 'ASC' },
   },
+  /**
+   * Photos attached to evidence records. Only details live here; the image
+   * itself is an AES-GCM encrypted file in the app's private folder.
+   */
+  attachments: {
+    name: 'attachments',
+    primaryKey: 'id',
+    columns: {
+      id: 'TEXT',
+      evidenceId: 'TEXT',
+      mimeType: 'TEXT',
+      width: 'INTEGER',
+      height: 'INTEGER',
+      size: 'INTEGER', // bytes of the original file
+      sha256: 'TEXT', // SHA-256 hex of the original file
+      createdAt: 'INTEGER',
+    },
+    orderBy: { column: 'createdAt', direction: 'ASC' },
+  },
   /** Ticked items in checklists, e.g. "plan:0" or "privacy:3". */
   checklist: {
     name: 'checklist',

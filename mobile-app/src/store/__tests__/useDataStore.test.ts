@@ -11,12 +11,33 @@ const mockMem = new Map<string, string>();
 
 jest.mock('@/db/client', () => jest.requireActual('@/db/client.web'));
 
+// Photo files: the real service encrypts with native AES; here we only check
+// that the store links, persists and deletes them correctly.
+const mockDeletedFiles: string[] = [];
+let mockWipedFiles = false;
+jest.mock('@/services/attachments', () => ({
+  storePhoto: jest.fn(async (evidenceId: string, p: { sha256: string }) => ({
+    id: `ph_${p.sha256}`,
+    evidenceId,
+    mimeType: 'image/jpeg',
+    width: 10,
+    height: 20,
+    size: 3,
+    sha256: p.sha256,
+    createdAt: 1,
+  })),
+  deletePhotoFile: jest.fn((id: string) => void mockDeletedFiles.push(id)),
+  deleteAllPhotoFiles: jest.fn(() => {
+    mockWipedFiles = true;
+  }),
+}));
+
 import { loadDemoData } from '@/data/demo';
 import { useDataStore } from '@/store/useDataStore';
 
 const reset = () => {
   mockMem.clear();
-  useDataStore.setState({ loaded: false, evidence: [], timeline: [], cases: [], contacts: [], checked: new Set() });
+  useDataStore.setState({ loaded: false, evidence: [], attachments: [], timeline: [], cases: [], contacts: [], checked: new Set() });
 };
 
 beforeEach(reset);
@@ -108,5 +129,35 @@ describe('demo data and wipe', () => {
     await useDataStore.getState().load();
     const s = useDataStore.getState();
     expect([s.evidence.length, s.cases.length, s.contacts.length, s.timeline.length, s.checked.size]).toEqual([0, 0, 0, 0, 0]);
+  });
+});
+
+describe('photos', () => {
+  const picked = (sha: string) => ({ uri: 'file:///cache/x.jpg', mimeType: 'image/jpeg', width: 10, height: 20, size: 3, sha256: sha });
+
+  it('links photos to a record, logs it, and survives a reload', async () => {
+    const rec = await useDataStore.getState().addEvidence({ type: 'message', title: 'M', description: 'd', fingerprint: null });
+    await useDataStore.getState().addPhotos(rec.id, [picked('aa'), picked('bb')]);
+    useDataStore.setState({ attachments: [] });
+    await useDataStore.getState().load();
+    const s = useDataStore.getState();
+    expect(s.attachments.map((a) => [a.evidenceId, a.sha256])).toEqual([
+      [rec.id, 'aa'],
+      [rec.id, 'bb'],
+    ]);
+    expect(s.timeline.map((e) => e.title)).toContain('Photo attached');
+  });
+
+  it('removes a photo and its encrypted file', async () => {
+    const rec = await useDataStore.getState().addEvidence({ type: 'message', title: 'M', description: 'd', fingerprint: null });
+    const [a] = await useDataStore.getState().addPhotos(rec.id, [picked('cc')]);
+    await useDataStore.getState().removePhoto(a.id);
+    expect(useDataStore.getState().attachments).toEqual([]);
+    expect(mockDeletedFiles).toContain(a.id);
+  });
+
+  it('wipe also deletes every photo file', async () => {
+    await useDataStore.getState().wipe();
+    expect(mockWipedFiles).toBe(true);
   });
 });

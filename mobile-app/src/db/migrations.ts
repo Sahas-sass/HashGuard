@@ -21,4 +21,9 @@ export const migrations: string[] = [
     'CREATE INDEX IF NOT EXISTS evidence_created ON evidence ("createdAt");',
     'CREATE INDEX IF NOT EXISTS timeline_created ON timeline ("createdAt");',
   ].join('\n'),
+  // 2: photo attachments
+  [
+    createTable(tables.attachments),
+    'CREATE INDEX IF NOT EXISTS attachments_evidence ON attachments ("evidenceId");',
+  ].join('\n'),
 ];

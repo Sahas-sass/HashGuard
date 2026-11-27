@@ -3,12 +3,14 @@
 // layout because Figma does not include them yet.
 import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import ArrowRightWhite from '../../../assets/icons/arrow-right-white.svg';
 import HeroShield from '../../../assets/icons/evidence-hero-shield.svg';
 import RecordTypeIcon from '../../../assets/icons/record-type.svg';
+import { PhotoGrid, type GridPhoto } from '@/components/features/PhotoGrid';
 import { Screen } from '@/components/layout/Screen';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { Button } from '@/components/ui/Button';
@@ -17,11 +19,13 @@ import { Input } from '@/components/ui/Input';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Toast } from '@/components/ui/Toast';
 import { evidenceTypeLabel, evidenceTypes } from '@/data/sampleEvidence';
+import { discardPhoto, pickPhotos, takePhoto, type PickedPhoto } from '@/services/attachments';
 import { useDataStore } from '@/store/useDataStore';
 import type { EvidenceType } from '@/types';
 import { colors, font, radius, screenPadding, spacing, textStyle } from '@/theme';
 
 const TOTAL_STEPS = 5;
+const MAX_PHOTOS = 10;
 
 export default function AddEvidenceScreen() {
   const [step, setStep] = useState(1);
@@ -32,6 +36,35 @@ export default function AddEvidenceScreen() {
   const [fingerprint, setFingerprint] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
+  const { t } = useTranslation();
+  const addPhotos = useDataStore((s) => s.addPhotos);
+  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [picking, setPicking] = useState(false);
+  const grid: GridPhoto[] = useMemo(() => photos.map((p) => ({ key: p.uri, sha256: p.sha256, uri: p.uri })), [photos]);
+
+  const addPhoto = async (source: 'library' | 'camera') => {
+    const room = MAX_PHOTOS - photos.length;
+    if (picking || room <= 0) return;
+    setPicking(true);
+    try {
+      const picked = source === 'library' ? await pickPhotos(room) : [await takePhoto()].filter((p): p is PickedPhoto => p !== null);
+      if (picked.length) {
+        setPhotos((prev) => [...prev, ...picked].slice(0, MAX_PHOTOS));
+        setFingerprint(null); // the fingerprint covers the photos, so make it again
+      }
+    } catch (e) {
+      setToast(e instanceof Error && e.message === 'camera-denied' ? t('photos.cameraDenied') : t('photos.failed'));
+    } finally {
+      setPicking(false);
+    }
+  };
+
+  const removePickedPhoto = (g: GridPhoto) => {
+    const p = photos.find((x) => x.uri === g.key);
+    if (p) discardPhoto(p);
+    setPhotos((prev) => prev.filter((x) => x.uri !== g.key));
+    setFingerprint(null);
+  };
 
   const back = () => (step > 1 ? setStep(step - 1) : router.back());
 
@@ -45,6 +78,7 @@ export default function AddEvidenceScreen() {
       setSaving(true);
       try {
         const record = await addEvidence({ type, title: evidenceTypeLabel(type), description: description.trim(), fingerprint });
+        if (photos.length) await addPhotos(record.id, photos);
         router.replace(`/evidence/${record.id}`);
       } catch {
         setSaving(false);
@@ -58,7 +92,8 @@ export default function AddEvidenceScreen() {
   const generateFingerprint = async () => {
     const digest = await Crypto.digestStringAsync(
       Crypto.CryptoDigestAlgorithm.SHA256,
-      `${type}\n${description.trim()}\n${new Date().toISOString()}`,
+      // Covers the details and every photo's own SHA-256, so changing any of them changes this.
+      [type, description.trim(), ...photos.map((p) => p.sha256), new Date().toISOString()].join('\n'),
     );
     setFingerprint(digest);
   };
@@ -125,6 +160,15 @@ export default function AddEvidenceScreen() {
               hint="Do not include explicit content, passwords, or personal addresses."
               style={styles.field}
             />
+            <Text style={styles.photosTitle}>{t('photos.optional')}</Text>
+            <Text style={styles.photosHint}>{t('photos.hint')}</Text>
+            <PhotoGrid photos={grid} onRemove={removePickedPhoto} />
+            {photos.length < MAX_PHOTOS ? (
+              <View style={styles.photoButtons}>
+                <Button label={t('photos.choose')} variant="secondary" onPress={() => addPhoto('library')} loading={picking} style={styles.actionHalf} />
+                <Button label={t('photos.take')} variant="secondary" onPress={() => addPhoto('camera')} disabled={picking} style={styles.actionHalf} />
+              </View>
+            ) : null}
           </View>
         )}
 
@@ -157,6 +201,7 @@ export default function AddEvidenceScreen() {
             <View style={styles.review}>
               <ReviewRow label="Record type" value={typeLabel} />
               <ReviewRow label="Description" value={description.trim()} />
+              <ReviewRow label={t('photos.title')} value={photos.length ? t('photos.count', { count: photos.length }) : t('photos.none')} />
               <ReviewRow
                 label="Fingerprint"
                 value={fingerprint ? `${fingerprint.slice(0, 16)}…` : 'Not created'}
@@ -240,6 +285,9 @@ const styles = StyleSheet.create({
   radioSelected: { borderWidth: 6, borderColor: colors.primary },
 
   field: { marginTop: spacing.lg },
+  photosTitle: { ...textStyle('bodyStrong'), color: colors.text, marginTop: spacing.xl },
+  photosHint: { ...textStyle('caption'), color: colors.textSecondary, marginTop: 2 },
+  photoButtons: { flexDirection: 'row', gap: spacing.sm + 2, marginTop: spacing.md },
 
   hashBox: {
     marginTop: spacing.xl,

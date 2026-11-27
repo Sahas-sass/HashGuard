@@ -4,10 +4,12 @@
 import { create } from 'zustand';
 
 import * as db from '@/db/client';
+import * as attachmentRepo from '@/db/repositories/attachments';
 import * as caseRepo from '@/db/repositories/cases';
 import * as contactRepo from '@/db/repositories/contacts';
 import * as evidenceRepo from '@/db/repositories/evidence';
-import type { EvidenceRecord, EvidenceType, SafetyCase, TimelineCategory, TrustedContact } from '@/types';
+import * as photos from '@/services/attachments';
+import type { Attachment, EvidenceRecord, EvidenceType, SafetyCase, TimelineCategory, TrustedContact } from '@/types';
 import { newId } from '@/utils/format';
 
 type NewEvidence = { type: EvidenceType; title: string; description: string; fingerprint: string | null };
@@ -16,6 +18,7 @@ type DataState = {
   loaded: boolean;
   error: string | null;
   evidence: EvidenceRecord[];
+  attachments: Attachment[];
   timeline: Awaited<ReturnType<typeof evidenceRepo.listTimeline>>;
   cases: SafetyCase[];
   contacts: TrustedContact[];
@@ -24,6 +27,9 @@ type DataState = {
   load: () => Promise<void>;
   addEvidence: (input: NewEvidence) => Promise<EvidenceRecord>;
   logEvent: (title: string, category: TimelineCategory) => Promise<void>;
+  /** Encrypts picked photos into the vault and links them to a record. */
+  addPhotos: (evidenceId: string, picked: photos.PickedPhoto[]) => Promise<Attachment[]>;
+  removePhoto: (id: string) => Promise<void>;
   addContact: (c: Omit<TrustedContact, 'id' | 'createdAt'>) => Promise<void>;
   updateContact: (c: TrustedContact) => Promise<void>;
   removeContact: (id: string) => Promise<void>;
@@ -39,6 +45,7 @@ export const useDataStore = create<DataState>((set, get) => ({
   loaded: false,
   error: null,
   evidence: [],
+  attachments: [],
   timeline: [],
   cases: [],
   contacts: [],
@@ -46,14 +53,15 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   load: async () => {
     try {
-      const [evidence, timeline, cases, contacts, checked] = await Promise.all([
+      const [evidence, attachments, timeline, cases, contacts, checked] = await Promise.all([
         evidenceRepo.listEvidence(),
+        attachmentRepo.listAttachments(),
         evidenceRepo.listTimeline(),
         caseRepo.listCases(),
         contactRepo.listContacts(),
         contactRepo.listChecked(),
       ]);
-      set({ evidence, timeline, cases, contacts, checked, loaded: true, error: null });
+      set({ evidence, attachments, timeline, cases, contacts, checked, loaded: true, error: null });
     } catch (e) {
       set({ loaded: true, error: e instanceof Error ? e.message : 'Could not open local storage' });
     }
@@ -80,6 +88,26 @@ export const useDataStore = create<DataState>((set, get) => ({
     const event = { id: newId('ev'), title, category, createdAt: Date.now() };
     await evidenceRepo.addTimelineEvent(event);
     set((s) => ({ timeline: [event, ...s.timeline] }));
+  },
+
+  addPhotos: async (evidenceId, picked) => {
+    const added: Attachment[] = [];
+    for (const p of picked) {
+      const a = await photos.storePhoto(evidenceId, p);
+      await attachmentRepo.saveAttachment(a);
+      added.push(a);
+    }
+    if (added.length) {
+      set((s) => ({ attachments: [...s.attachments, ...added] }));
+      await get().logEvent('Photo attached', 'evidence');
+    }
+    return added;
+  },
+
+  removePhoto: async (id) => {
+    await attachmentRepo.deleteAttachment(id);
+    photos.deletePhotoFile(id);
+    set((s) => ({ attachments: s.attachments.filter((a) => a.id !== id) }));
   },
 
   addContact: async (c) => {
@@ -129,6 +157,7 @@ export const useDataStore = create<DataState>((set, get) => ({
 
   wipe: async () => {
     await db.clearAll();
-    set({ evidence: [], timeline: [], cases: [], contacts: [], checked: new Set() });
+    photos.deleteAllPhotoFiles();
+    set({ evidence: [], attachments: [], timeline: [], cases: [], contacts: [], checked: new Set() });
   },
 }));

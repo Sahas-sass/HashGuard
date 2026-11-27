@@ -42,7 +42,8 @@ describe.each([
 
   it('is actually translated (not left in English)', () => {
     const same = Object.keys(english).filter((k) => other[k] === english[k] && !/^events\./.test(k));
-    // Brand names and "English" itself may stay the same.
-    expect(same.filter((k) => !['common.quickExit'].includes(k) && english[k] !== 'English')).toEqual([]);
+    // Brand names, "English" itself and number/unit-only texts may stay the same.
+    const allowed = ['common.quickExit', 'report.photoSize'];
+    expect(same.filter((k) => !allowed.includes(k) && english[k] !== 'English')).toEqual([]);
   });
 });

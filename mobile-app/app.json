@@ -48,7 +48,16 @@
           "faceIDPermission": "Allow Sevana to use Face ID to unlock the app."
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Sevana to add photos you choose to a private, encrypted evidence record.",
+          "cameraPermission": "Allow Sevana to take a photo for a private, encrypted evidence record.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

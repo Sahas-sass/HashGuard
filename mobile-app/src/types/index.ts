@@ -14,6 +14,20 @@ export type EvidenceRecord = {
   createdAt: number;
 };
 
+/** A photo attached to an evidence record (stored encrypted on the phone). */
+export type Attachment = {
+  id: string;
+  evidenceId: string;
+  mimeType: string;
+  width: number;
+  height: number;
+  /** Size of the original file in bytes. */
+  size: number;
+  /** SHA-256 hex of the original file, made when it was added. */
+  sha256: string;
+  createdAt: number;
+};
+
 export type TimelineCategory = 'evidence' | 'reports' | 'updates';
 
 export type TimelineEvent = {
