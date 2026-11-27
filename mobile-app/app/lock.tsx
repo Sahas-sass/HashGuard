@@ -1,9 +1,8 @@
 // Lock screen (Figma: "Pin Code"). PIN keypad with optional fingerprint
 // unlock and a Quick Exit button.
-import * as LocalAuthentication from 'expo-local-authentication';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import FingerprintIcon from '../assets/icons/lock-fingerprint.svg';
 import PadlockIcon from '../assets/icons/lock-padlock-small.svg';
@@ -13,40 +12,74 @@ import { Screen } from '@/components/layout/Screen';
 import { BrandMark } from '@/components/ui/BrandMark';
 import { PinPad, PIN_LENGTH } from '@/components/features/PinPad';
 import { GradientView } from '@/components/ui/GradientView';
-import { radius, screenPadding, shadows, spacing, textStyle } from '@/theme';
+import { getAttempts } from '@/services/auth';
+import { useAuthStore } from '@/store/useAuthStore';
+import { colors, radius, screenPadding, shadows, spacing, textStyle } from '@/theme';
 
-function unlock() {
-  router.replace('/home');
+function formatWait(ms: number) {
+  const s = Math.ceil(ms / 1000);
+  return s >= 60 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`;
 }
 
 export default function LockScreen() {
-  const [pin, setPin] = useState('');
-  const [canUseBiometrics, setCanUseBiometrics] = useState(false);
+  const status = useAuthStore((s) => s.status);
+  const verify = useAuthStore((s) => s.verify);
+  const unlockWithBiometrics = useAuthStore((s) => s.unlockWithBiometrics);
+  const canUseBiometrics = useAuthStore((s) => s.prefs.biometrics && s.biometricsAvailable);
 
+  const [pin, setPin] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const promptedBiometrics = useRef(false);
+  const lockedOut = lockedUntil > now;
+
+  // Leave once unlocked (or if there is nothing to unlock).
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    LocalAuthentication.hasHardwareAsync()
-      .then(async (hasHardware) => hasHardware && (await LocalAuthentication.isEnrolledAsync()))
-      .then(setCanUseBiometrics)
-      .catch(() => setCanUseBiometrics(false));
+    if (status === 'unlocked') router.replace('/home');
+    if (status === 'setup') router.replace('/welcome');
+  }, [status]);
+
+  // Restore a lockout that was still running when the app closed.
+  useEffect(() => {
+    getAttempts().then((a) => setLockedUntil(a.lockoutUntil));
   }, []);
 
+  // Tick the countdown while locked out.
   useEffect(() => {
-    if (pin.length === PIN_LENGTH) {
-      // Frontend prototype: any 4-digit PIN unlocks. Checking against the
-      // saved PIN comes with the auth store.
-      const timer = setTimeout(unlock, 150);
-      return () => clearTimeout(timer);
-    }
-  }, [pin]);
+    if (!lockedOut) return;
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [lockedOut]);
 
-  const useFingerprint = async () => {
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Unlock HashGuard',
-      cancelLabel: 'Use PIN',
+  // Offer fingerprint once when the screen opens, if it is turned on.
+  useEffect(() => {
+    if (status === 'locked' && canUseBiometrics && !promptedBiometrics.current) {
+      promptedBiometrics.current = true;
+      unlockWithBiometrics();
+    }
+  }, [status, canUseBiometrics, unlockWithBiometrics]);
+
+  useEffect(() => {
+    if (pin.length !== PIN_LENGTH) return;
+    let cancelled = false;
+    verify(pin).then((result) => {
+      if (cancelled || result.ok) return;
+      setPin('');
+      if (result.reason === 'locked') {
+        setLockedUntil(Date.now() + result.retryInMs);
+        setNow(Date.now());
+        setMessage(null);
+      } else {
+        setMessage(
+          result.attemptsLeft === 1 ? 'Incorrect PIN. 1 attempt left.' : `Incorrect PIN. ${result.attemptsLeft} attempts left.`,
+        );
+      }
     });
-    if (result.success) unlock();
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [pin, verify]);
 
   return (
     <Screen background="lock" style={styles.screen}>
@@ -82,16 +115,27 @@ export default function LockScreen() {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Enter your 4-digit PIN</Text>
 
-        <PinPad value={pin} onChange={setPin} />
+        <PinPad
+          value={pin}
+          onChange={(v) => {
+            setMessage(null);
+            setPin(v);
+          }}
+          disabled={lockedOut}
+        />
 
-        {canUseBiometrics || Platform.OS === 'web' ? (
-          <Pressable
-            onPress={useFingerprint}
-            disabled={!canUseBiometrics}
-            style={styles.fingerprint}
-            accessibilityRole="button"
-            accessibilityHint={canUseBiometrics ? undefined : 'Not available in the browser'}
-          >
+        {lockedOut ? (
+          <Text style={styles.message} accessibilityRole="alert">
+            Too many attempts. Try again in {formatWait(lockedUntil - now)}.
+          </Text>
+        ) : message ? (
+          <Text style={styles.message} accessibilityRole="alert">
+            {message}
+          </Text>
+        ) : null}
+
+        {canUseBiometrics ? (
+          <Pressable onPress={unlockWithBiometrics} style={styles.fingerprint} accessibilityRole="button">
             <FingerprintIcon />
             <Text style={styles.fingerprintText}>Use fingerprint</Text>
           </Pressable>
@@ -172,6 +216,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
+  message: { ...textStyle('caption'), fontSize: 13, color: colors.danger, textAlign: 'center', marginTop: spacing.md },
   fingerprintText: { ...textStyle('label'), color: '#6948BD' },
 
   footer: {

@@ -1,21 +1,30 @@
 // Splash screen (Figma: "SplashScreen"). Shows the brand mark, then moves on
 // to the PIN lock screen.
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
 
 import { Screen } from '@/components/layout/Screen';
+import { useAuthStore } from '@/store/useAuthStore';
 import { fontFamilyFor, logoFontFamily, spacing } from '@/theme';
 
 const SPLASH_DURATION_MS = 2400;
 
 export default function SplashScreen() {
+  const status = useAuthStore((s) => s.status);
+  const [minTimeDone, setMinTimeDone] = useState(false);
+
   useEffect(() => {
-    // Onboarding vs. lock will be decided by the auth store once it exists.
-    const timer = setTimeout(() => router.replace('/lock'), SPLASH_DURATION_MS);
+    const timer = setTimeout(() => setMinTimeDone(true), SPLASH_DURATION_MS);
     return () => clearTimeout(timer);
   }, []);
+
+  // After the splash: first run -> onboarding, PIN set -> lock, else home.
+  useEffect(() => {
+    if (!minTimeDone || status === 'loading') return;
+    router.replace(status === 'setup' ? '/welcome' : status === 'locked' ? '/lock' : '/home');
+  }, [minTimeDone, status]);
 
   return (
     <Screen background="splash">

@@ -11,10 +11,13 @@ const KEY = 64;
 type PinPadProps = {
   value: string;
   onChange: (value: string) => void;
+  /** Ignore key presses (e.g. during a lockout). */
+  disabled?: boolean;
 };
 
-export function PinPad({ value, onChange }: PinPadProps) {
+export function PinPad({ value, onChange, disabled }: PinPadProps) {
   const press = (key: (typeof KEYS)[number]) => {
+    if (disabled) return;
     if (key === 'delete') onChange(value.slice(0, -1));
     else if (key && value.length < PIN_LENGTH) onChange(value + key);
   };
@@ -27,7 +30,7 @@ export function PinPad({ value, onChange }: PinPadProps) {
         ))}
       </View>
 
-      <View style={styles.keypad}>
+      <View style={[styles.keypad, disabled && styles.disabled]}>
         {KEYS.map((key, i) =>
           key === '' ? (
             <View key={i} style={styles.keySlot} />
@@ -35,6 +38,7 @@ export function PinPad({ value, onChange }: PinPadProps) {
             <View key={i} style={styles.keySlot}>
               <Pressable
                 onPress={() => press(key)}
+                disabled={disabled}
                 accessibilityRole="button"
                 accessibilityLabel={key === 'delete' ? 'Delete last digit' : `Enter ${key}`}
                 style={({ pressed }) => [styles.keyPress, pressed && styles.keyPressed]}
@@ -64,6 +68,7 @@ const styles = StyleSheet.create({
   dotFilled: { backgroundColor: colors.primary, borderColor: colors.primary },
   keypad: { width: KEY * 3 + 44 * 2, flexDirection: 'row', flexWrap: 'wrap', columnGap: 44, rowGap: 12 },
   keySlot: { width: KEY, height: KEY },
+  disabled: { opacity: 0.4 },
   keyPress: { borderRadius: KEY / 2 },
   keyPressed: { opacity: 0.6, transform: [{ scale: 0.96 }] },
   key: { width: KEY, height: KEY, borderRadius: KEY / 2, alignItems: 'center', justifyContent: 'center' },

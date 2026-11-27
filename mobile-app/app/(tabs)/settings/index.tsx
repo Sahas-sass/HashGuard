@@ -17,10 +17,21 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { Toggle } from '@/components/ui/Toggle';
+import { useAuthStore } from '@/store/useAuthStore';
 import { colors, spacing, textStyle } from '@/theme';
 
 export default function SettingsScreen() {
-  const [appLock, setAppLock] = useState(true);
+  const hasPin = useAuthStore((s) => s.hasPin);
+  const prefs = useAuthStore((s) => s.prefs);
+  const biometricsAvailable = useAuthStore((s) => s.biometricsAvailable);
+  const setAppLock = useAuthStore((s) => s.setAppLock);
+  const setBiometrics = useAuthStore((s) => s.setBiometrics);
+
+  // Turning app lock on without a PIN sends you to create one first.
+  const toggleAppLock = (on: boolean) => {
+    if (on && !hasPin) router.push({ pathname: '/set-pin', params: { mode: 'change' } });
+    else setAppLock(on);
+  };
   const [quickExit, setQuickExit] = useState(true);
   const [privateNotifications, setPrivateNotifications] = useState(true);
 
@@ -32,11 +43,11 @@ export default function SettingsScreen() {
       <ListGroup>
         <ListRow title="Profile" subtitle="Private on-device profile" icon={<ProfileIcon />} right={<RowArrow />} onPress={() => {}} />
         <ListRow
-          title="Change PIN"
-          subtitle="Update prototype access code"
+          title={hasPin ? 'Change PIN' : 'Set a PIN'}
+          subtitle={hasPin ? 'Update your 4-digit access code' : 'Keep the app private on this phone'}
           icon={<LockIcon />}
           right={<RowArrow />}
-          onPress={() => router.push('/set-pin')}
+          onPress={() => router.push({ pathname: '/set-pin', params: { mode: 'change' } })}
         />
       </ListGroup>
 
@@ -46,8 +57,23 @@ export default function SettingsScreen() {
           title="App lock"
           subtitle="Require PIN on launch"
           icon={<LockIcon />}
-          right={<Toggle value={appLock} onValueChange={setAppLock} accessibilityLabel="App lock" />}
+          right={<Toggle value={hasPin && prefs.appLock} onValueChange={toggleAppLock} accessibilityLabel="App lock" />}
         />
+        {hasPin ? (
+          <ListRow
+            title="Fingerprint unlock"
+            subtitle={biometricsAvailable ? 'Use your fingerprint or face' : 'Not set up on this device'}
+            icon={<LockIcon />}
+            right={
+              <Toggle
+                value={prefs.biometrics}
+                onValueChange={setBiometrics}
+                disabled={!biometricsAvailable}
+                accessibilityLabel="Fingerprint unlock"
+              />
+            }
+          />
+        ) : null}
         <ListRow
           title="Quick Exit"
           subtitle="Open a harmless neutral screen"

@@ -6,16 +6,21 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useAuthStore } from '@/store/useAuthStore';
 import { fontFamilyFor } from '@/theme';
 
 const initialItems = ['Milk', 'Bread', 'Rice', 'Bananas', 'Tea', 'Notebook for school'];
 
 export default function NeutralScreen() {
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  const lock = useAuthStore((s) => s.lock);
 
   return (
     <SafeAreaView style={styles.root}>
-      <Pressable onLongPress={() => router.replace('/lock')} delayLongPress={800} accessibilityRole="header">
+      <Pressable onLongPress={() => {
+          lock();
+          router.replace('/lock');
+        }} delayLongPress={800} accessibilityRole="header">
         <Text style={styles.title}>Notes</Text>
       </Pressable>
       <Text style={styles.subtitle}>Shopping list</Text>

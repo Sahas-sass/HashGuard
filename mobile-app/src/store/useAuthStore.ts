@@ -1,1 +1,87 @@
-// Zustand store: useAuthStore (to be implemented).
+// Zustand store: lock state for the whole app.
+//   loading  -> reading secure storage on launch
+//   setup    -> first run, onboarding not finished
+//   locked   -> PIN set and app lock on; PIN or biometrics needed
+//   unlocked -> free to use the app
+import { create } from 'zustand';
+
+import * as auth from '@/services/auth';
+
+export type AuthStatus = 'loading' | 'setup' | 'locked' | 'unlocked';
+
+type AuthState = {
+  status: AuthStatus;
+  hasPin: boolean;
+  prefs: auth.AuthPrefs;
+  biometricsAvailable: boolean;
+
+  init: () => Promise<void>;
+  /** Saves a new PIN, finishes onboarding and unlocks. */
+  createPin: (pin: string) => Promise<void>;
+  /** Finishes onboarding without a PIN (app lock off). */
+  skipPin: () => Promise<void>;
+  verify: (pin: string) => Promise<auth.VerifyResult>;
+  unlockWithBiometrics: () => Promise<boolean>;
+  /** Locks again if a PIN is set and app lock is on. */
+  lock: () => void;
+  setAppLock: (on: boolean) => Promise<void>;
+  setBiometrics: (on: boolean) => Promise<void>;
+};
+
+export const useAuthStore = create<AuthState>((set, get) => {
+  const savePrefs = async (patch: Partial<auth.AuthPrefs>) => {
+    const prefs = { ...get().prefs, ...patch };
+    set({ prefs });
+    await auth.savePrefs(prefs);
+  };
+
+  return {
+    status: 'loading',
+    hasPin: false,
+    prefs: { onboarded: false, appLock: true, biometrics: false },
+    biometricsAvailable: false,
+
+    init: async () => {
+      const [prefs, hasPin, bio] = await Promise.all([auth.getPrefs(), auth.hasPin(), auth.biometricsAvailable()]);
+      const status: AuthStatus = !prefs.onboarded ? 'setup' : hasPin && prefs.appLock ? 'locked' : 'unlocked';
+      set({ prefs, hasPin, biometricsAvailable: bio, status });
+    },
+
+    createPin: async (pin) => {
+      await auth.savePin(pin);
+      set({ hasPin: true, status: 'unlocked' });
+      await savePrefs({ onboarded: true, appLock: true });
+    },
+
+    skipPin: async () => {
+      set({ status: 'unlocked' });
+      await savePrefs({ onboarded: true, appLock: false });
+    },
+
+    verify: async (pin) => {
+      const result = await auth.verifyPin(pin);
+      if (result.ok) set({ status: 'unlocked' });
+      return result;
+    },
+
+    unlockWithBiometrics: async () => {
+      const { prefs, biometricsAvailable } = get();
+      if (!prefs.biometrics || !biometricsAvailable) return false;
+      const ok = await auth.authenticateWithBiometrics();
+      if (ok) set({ status: 'unlocked' });
+      return ok;
+    },
+
+    lock: () => {
+      const { hasPin, prefs, status } = get();
+      if (status === 'unlocked' && hasPin && prefs.appLock) set({ status: 'locked' });
+    },
+
+    setAppLock: (on) => savePrefs({ appLock: on }),
+
+    setBiometrics: async (on) => {
+      if (on && !(await auth.biometricsAvailable())) return;
+      await savePrefs({ biometrics: on });
+    },
+  };
+});

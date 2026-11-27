@@ -1,0 +1,106 @@
+/// <reference types="jest" />
+// Tests for PIN storage, checking and the attempt lockout.
+// Secure storage and crypto are replaced with in-memory fakes.
+
+const mockStore = new Map<string, string>();
+
+jest.mock('expo-secure-store', () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'whenUnlockedThisDeviceOnly',
+  getItemAsync: jest.fn(async (k: string) => mockStore.get(k) ?? null),
+  setItemAsync: jest.fn(async (k: string, v: string) => void mockStore.set(k, v)),
+  deleteItemAsync: jest.fn(async (k: string) => void mockStore.delete(k)),
+}));
+
+let mockCounter = 0;
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digestStringAsync: jest.fn(async (_alg: string, data: string) =>
+    require('crypto').createHash('sha256').update(data).digest('hex'),
+  ),
+  getRandomBytes: jest.fn((n: number) => Uint8Array.from({ length: n }, () => (mockCounter++ * 37) % 256)),
+}));
+
+jest.mock('expo-local-authentication', () => ({
+  hasHardwareAsync: jest.fn(async () => false),
+  isEnrolledAsync: jest.fn(async () => false),
+  authenticateAsync: jest.fn(async () => ({ success: false })),
+}));
+
+import * as auth from '../auth';
+
+beforeEach(() => {
+  mockStore.clear();
+  jest.useRealTimers();
+});
+
+describe('PIN storage', () => {
+  it('never stores the PIN itself', async () => {
+    await auth.savePin('2580');
+    const raw = [...mockStore.values()].join(' ');
+    expect(raw).not.toContain('2580');
+    expect(await auth.hasPin()).toBe(true);
+  });
+
+  it('rejects PINs that are not exactly 4 digits', async () => {
+    await expect(auth.savePin('123')).rejects.toThrow();
+    await expect(auth.savePin('12a4')).rejects.toThrow();
+  });
+
+  it('uses a fresh salt each time, so the same PIN hashes differently', async () => {
+    await auth.savePin('1111');
+    const first = mockStore.get('hg.pin.v1');
+    await auth.savePin('1111');
+    expect(mockStore.get('hg.pin.v1')).not.toEqual(first);
+  });
+});
+
+describe('verifyPin', () => {
+  it('accepts the right PIN and rejects a wrong one', async () => {
+    await auth.savePin('2580');
+    expect(await auth.verifyPin('2580')).toEqual({ ok: true });
+    expect(await auth.verifyPin('0000')).toEqual({ ok: false, reason: 'wrong', attemptsLeft: auth.MAX_ATTEMPTS - 1 });
+  });
+
+  it('locks out after too many wrong PINs, even for the right PIN', async () => {
+    await auth.savePin('2580');
+    for (let i = 0; i < auth.MAX_ATTEMPTS - 1; i++) await auth.verifyPin('0000');
+    const last = await auth.verifyPin('0000');
+    expect(last).toMatchObject({ ok: false, reason: 'locked' });
+    expect(await auth.verifyPin('2580')).toMatchObject({ ok: false, reason: 'locked' });
+  });
+
+  it('doubles the lockout for each further round of mistakes', async () => {
+    await auth.savePin('2580');
+    const fail = async () => {
+      let r: auth.VerifyResult = { ok: true };
+      for (let i = 0; i < auth.MAX_ATTEMPTS; i++) r = await auth.verifyPin('0000');
+      return r;
+    };
+    const first = await fail();
+    // Skip past the first lockout.
+    const attempts = await auth.getAttempts();
+    mockStore.set('hg.pin.attempts.v1', JSON.stringify({ ...attempts, lockoutUntil: 0 }));
+    const second = await fail();
+    if (first.ok || second.ok || first.reason !== 'locked' || second.reason !== 'locked') throw new Error('expected lockouts');
+    expect(second.retryInMs).toBeGreaterThanOrEqual(first.retryInMs * 2 - 50);
+  });
+
+  it('resets the attempt count after a correct PIN', async () => {
+    await auth.savePin('2580');
+    await auth.verifyPin('0000');
+    await auth.verifyPin('0000');
+    await auth.verifyPin('2580');
+    expect((await auth.getAttempts()).failed).toBe(0);
+  });
+});
+
+describe('preferences', () => {
+  it('defaults to not onboarded with app lock on and biometrics off', async () => {
+    expect(await auth.getPrefs()).toEqual({ onboarded: false, appLock: true, biometrics: false });
+  });
+
+  it('round-trips saved preferences', async () => {
+    await auth.savePrefs({ onboarded: true, appLock: false, biometrics: true });
+    expect(await auth.getPrefs()).toEqual({ onboarded: true, appLock: false, biometrics: true });
+  });
+});
