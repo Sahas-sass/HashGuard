@@ -42,3 +42,40 @@ export const notifications: Notice[] = [
   { icon: 'chart', title: 'Monthly analytics report ready', body: 'Your anonymized November summary is ready to preview.', time: 'Yesterday', unread: false },
   { icon: 'users', title: 'Organization access request received', body: 'An administrator action is required.', time: '18 Nov', unread: false },
 ];
+
+/* ---------- Dashboard ---------- */
+
+export const novDays = Array.from({ length: 30 }, (_, i) => `${String(i + 1).padStart(2, '0')} Nov`);
+
+// Smooth, rising demo curves (aggregated daily counts).
+const wave = (base: number, rise: number, amp: number, phase: number) =>
+  novDays.map((_, i) => Math.round(base + (rise * i) / 29 + amp * Math.sin(i / 3.2 + phase)));
+
+export const trendSeries = [
+  { name: 'Reports received', values: wave(14, 36, 4, 0) },
+  { name: 'Reviewed', values: wave(9, 30, 3.5, 0.6) },
+  { name: 'Resolved', values: wave(5, 26, 3, 1.1) },
+];
+
+export const concernCategories = [
+  { label: 'Image-based abuse', value: 84 },
+  { label: 'AI-manipulated content', value: 57 },
+  { label: 'Online threats & blackmail', value: 46 },
+  { label: 'Unauthorized sharing', value: 38 },
+  { label: 'Suspicious interactions', value: 30 },
+  { label: 'Other concerns', value: 16 },
+];
+
+export const platformDistribution = [
+  { label: 'Messaging platforms', value: 112, pct: 41 },
+  { label: 'Social media platforms', value: 87, pct: 32 },
+  { label: 'Online communities', value: 46, pct: 17 },
+  { label: 'Other digital channels', value: 26, pct: 10 },
+];
+
+export const partnerActivity = [
+  { activity: 'Awareness campaign completed', category: 'Prevention', date: '19 Nov', team: 'SafeNet Education', status: 'Completed' },
+  { activity: 'Monthly safety report generated', category: 'Analytics', date: '18 Nov', team: 'Insights Team', status: 'Ready' },
+  { activity: 'Prevention resources updated', category: 'Resources', date: '17 Nov', team: 'Program Team', status: 'Published' },
+  { activity: 'Aggregated trend report reviewed', category: 'Intelligence', date: '15 Nov', team: 'Response Unit', status: 'Reviewed' },
+];
