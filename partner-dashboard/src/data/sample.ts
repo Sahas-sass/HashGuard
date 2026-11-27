@@ -196,3 +196,16 @@ export const regionalSeries = [
   { name: 'Selected province', values: weekly(12, 40, 4, 0.1) },
   { name: 'National average', values: weekly(8, 22, 2.5, 0.9) },
 ];
+
+/* ---------- Safety programs ---------- */
+
+export const programSeries = [
+  { name: 'Sessions held', values: weekly(13, 40, 4, 0.2) },
+  { name: 'Modules completed', values: weekly(7, 24, 2.5, 1) },
+];
+
+export const upcomingCampaigns = [
+  { day: '25', month: 'Nov', title: 'Safer Social Spaces', meta: 'Schools · English / Sinhala' },
+  { day: '02', month: 'Dec', title: 'Know Your Reporting Options', meta: 'Parents · Tamil' },
+  { day: '08', month: 'Dec', title: 'Digital Evidence Basics', meta: 'Teachers · English' },
+];

@@ -1,32 +1,46 @@
-# React + TypeScript + Vite
+# HashGuard Partner Portal
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Companion web dashboard for authorised partner organisations, built from the
+HashGuard Figma frames. Frontend prototype: all data is fictional and
+aggregated, and sign-in is a demo (any email and password works).
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build in dist/
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Pages
+
+| Route | Page |
+|---|---|
+| `/login` | Sign in |
+| `/dashboard` | Overview: KPIs, trends, categories, platforms, regions |
+| `/threats` | Threat Intelligence |
+| `/reports` | Reports & Cases |
+| `/geography` | Geographic Insights |
+| `/programs` | Safety Programs |
+| `/campaigns/new` | Create Awareness Campaign |
+| `/resources` | Awareness Resource Library |
+| `/organization` | Organization Profile |
+| `/team` | Team Members |
+| `/audit` | Activity & Audit Logs |
+| `/notifications` | Notification Center |
+| `/settings` | Organization Settings |
+| `/help` | Help & Support |
+| `/profile` | User Profile |
+
+## Notes
+
+- Stack: Vite, React, TypeScript, React Router, plain CSS with design tokens
+  in `src/index.css`.
+- Icons are the Figma SVG exports in `src/assets/icons`, drawn as CSS masks so
+  one file can be shown in any colour.
+- Charts are data-driven SVG (`src/components/charts.tsx`). Series colours
+  were checked with a palette validator and differ slightly from Figma where
+  the original colours were too similar to tell apart.
+- Font sizes are about 1.4× the Figma values, which use 7–10 px text.
+- In development, adding `?demo` to a URL signs in automatically (used for
+  screenshots). Production builds ignore it.
