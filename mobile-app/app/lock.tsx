@@ -2,6 +2,7 @@
 // unlock and a Quick Exit button.
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import FingerprintIcon from '../assets/icons/lock-fingerprint.svg';
@@ -23,6 +24,7 @@ function formatWait(ms: number) {
 
 export default function LockScreen() {
   const status = useAuthStore((s) => s.status);
+  const { t } = useTranslation();
   const verify = useAuthStore((s) => s.verify);
   const unlockWithBiometrics = useAuthStore((s) => s.unlockWithBiometrics);
   const canUseBiometrics = useAuthStore((s) => s.prefs.biometrics && s.biometricsAvailable);
@@ -71,15 +73,13 @@ export default function LockScreen() {
         setNow(Date.now());
         setMessage(null);
       } else {
-        setMessage(
-          result.attemptsLeft === 1 ? 'Incorrect PIN. 1 attempt left.' : `Incorrect PIN. ${result.attemptsLeft} attempts left.`,
-        );
+        setMessage(t('lock.incorrect', { count: result.attemptsLeft }));
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [pin, verify]);
+  }, [pin, verify, t]);
 
   return (
     <Screen background="lock" style={styles.screen}>
@@ -89,7 +89,7 @@ export default function LockScreen() {
           onPress={() => router.replace('/neutral')}
           style={styles.quickExit}
           accessibilityRole="button"
-          accessibilityLabel="Quick exit"
+          accessibilityLabel={t('common.quickExit')}
           hitSlop={6}
         >
           <QuickExitIcon />
@@ -105,15 +105,15 @@ export default function LockScreen() {
           />
           <ShieldIcon style={styles.illustrationIcon} />
         </View>
-        <Text style={styles.eyebrow}>A private space for you</Text>
+        <Text style={styles.eyebrow}>{t('lock.eyebrow')}</Text>
         <Text style={styles.title} accessibilityRole="header">
-          You are safe here.
+          {t('lock.title')}
         </Text>
-        <Text style={styles.subtitle}>This is not your fault. You deserve support.</Text>
+        <Text style={styles.subtitle}>{t('lock.subtitle')}</Text>
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Enter your 4-digit PIN</Text>
+        <Text style={styles.cardTitle}>{t('lock.prompt')}</Text>
 
         <PinPad
           value={pin}
@@ -126,7 +126,7 @@ export default function LockScreen() {
 
         {lockedOut ? (
           <Text style={styles.message} accessibilityRole="alert">
-            Too many attempts. Try again in {formatWait(lockedUntil - now)}.
+            {t('lock.lockedOut', { time: formatWait(lockedUntil - now) })}
           </Text>
         ) : message ? (
           <Text style={styles.message} accessibilityRole="alert">
@@ -137,14 +137,14 @@ export default function LockScreen() {
         {canUseBiometrics ? (
           <Pressable onPress={unlockWithBiometrics} style={styles.fingerprint} accessibilityRole="button">
             <FingerprintIcon />
-            <Text style={styles.fingerprintText}>Use fingerprint</Text>
+            <Text style={styles.fingerprintText}>{t('lock.fingerprint')}</Text>
           </Pressable>
         ) : null}
       </View>
 
       <View style={styles.footer}>
         <PadlockIcon />
-        <Text style={styles.footerText}>Your PIN and evidence stay on this device.</Text>
+        <Text style={styles.footerText}>{t('lock.footer')}</Text>
       </View>
     </Screen>
   );

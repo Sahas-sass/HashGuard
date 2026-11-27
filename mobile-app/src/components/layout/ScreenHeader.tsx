@@ -2,6 +2,7 @@
 // and right-hand action. Also exports SectionTitle for in-page headings.
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import BackIcon from '../../../assets/icons/back.svg';
@@ -19,6 +20,7 @@ type ScreenHeaderProps = {
 
 export function ScreenHeader({ title, subtitle, onBack, left, right }: ScreenHeaderProps) {
   const back = onBack === true ? () => router.back() : onBack;
+  const { t } = useTranslation();
 
   return (
     <View style={styles.header}>
@@ -28,7 +30,7 @@ export function ScreenHeader({ title, subtitle, onBack, left, right }: ScreenHea
             onPress={back}
             style={styles.back}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={t('common.goBack')}
             hitSlop={8}
           >
             <BackIcon />

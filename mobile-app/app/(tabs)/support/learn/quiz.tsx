@@ -8,7 +8,7 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { Button } from '@/components/ui/Button';
 import { lessons } from '@/data/lessons';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function QuizScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId?: string }>();
@@ -64,7 +64,7 @@ export default function QuizScreen() {
 
 const styles = StyleSheet.create({
   question: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 21,
     lineHeight: 29,
     color: colors.textHeading,

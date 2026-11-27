@@ -1,5 +1,6 @@
 // Onboarding 1: welcome. Not in Figma; uses the lock-screen hero styling.
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import ArrowRightWhite from '../../assets/icons/arrow-right-white.svg';
@@ -10,13 +11,10 @@ import { Button } from '@/components/ui/Button';
 import { GradientView } from '@/components/ui/GradientView';
 import { colors, screenPadding, spacing, textStyle } from '@/theme';
 
-const points = [
-  'Keep private records on this device only',
-  'Get calm, step-by-step guidance',
-  'Reach people you trust, when you choose',
-];
+const points = ['welcome.point1', 'welcome.point2', 'welcome.point3'] as const;
 
 export default function WelcomeScreen() {
+  const { t } = useTranslation();
   return (
     <Screen background="lock" style={styles.screen}>
       <View style={styles.header}>
@@ -28,17 +26,17 @@ export default function WelcomeScreen() {
           <GradientView colors={['#F7D8EB', '#E5D8FF']} angle={141} style={styles.blob} />
           <ShieldIcon style={styles.icon} />
         </View>
-        <Text style={styles.eyebrow}>Welcome</Text>
+        <Text style={styles.eyebrow}>{t('welcome.eyebrow')}</Text>
         <Text style={styles.title} accessibilityRole="header">
-          This is not your fault.
+          {t('welcome.title')}
         </Text>
-        <Text style={styles.subtitle}>HashGuard is a private space to help you feel safer online.</Text>
+        <Text style={styles.subtitle}>{t('welcome.subtitle')}</Text>
 
         <View style={styles.points}>
           {points.map((p) => (
             <View key={p} style={styles.point}>
               <View style={styles.bullet} />
-              <Text style={styles.pointText}>{p}</Text>
+              <Text style={styles.pointText}>{t(p)}</Text>
             </View>
           ))}
         </View>
@@ -46,7 +44,7 @@ export default function WelcomeScreen() {
 
       <Button
         variant="cta"
-        label="Get started"
+        label={t('welcome.cta')}
         iconRight={<ArrowRightWhite />}
         fullWidth
         onPress={() => router.push('/language')}

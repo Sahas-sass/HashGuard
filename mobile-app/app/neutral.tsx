@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/store/useAuthStore';
-import { fontFamilyFor } from '@/theme';
+import { font } from '@/theme';
 
 const initialItems = ['Milk', 'Bread', 'Rice', 'Bananas', 'Tea', 'Notebook for school'];
 
@@ -54,8 +54,8 @@ export default function NeutralScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FAFAF7', paddingHorizontal: 20 },
-  title: { fontFamily: fontFamilyFor('en', 'bold'), fontSize: 30, color: '#222', marginTop: 16 },
-  subtitle: { fontFamily: fontFamilyFor('en', 'regular'), fontSize: 15, color: '#777', marginTop: 2 },
+  title: { fontFamily: font('bold'), fontSize: 30, color: '#222', marginTop: 16 },
+  subtitle: { fontFamily: font('regular'), fontSize: 15, color: '#777', marginTop: 2 },
   list: { paddingVertical: 16 },
   row: {
     flexDirection: 'row',
@@ -67,6 +67,6 @@ const styles = StyleSheet.create({
   },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: '#B5B5AE' },
   boxDone: { backgroundColor: '#B5B5AE' },
-  item: { fontFamily: fontFamilyFor('en', 'regular'), fontSize: 17, color: '#222' },
+  item: { fontFamily: font('regular'), fontSize: 17, color: '#222' },
   itemDone: { color: '#999', textDecorationLine: 'line-through' },
 });

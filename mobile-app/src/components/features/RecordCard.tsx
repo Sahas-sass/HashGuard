@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ArrowRightSm from '../../../assets/icons/arrow-right-purple-sm.svg';
 import { Card } from '@/components/ui/Card';
 import { Chip, type ChipTone } from '@/components/ui/Chip';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 type RecordCardProps = {
   id: string;
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   pill: { borderRadius: radius.pill },
   title: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 18,
     lineHeight: 25,
     color: colors.textHeading,

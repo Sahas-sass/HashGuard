@@ -9,7 +9,7 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { GradientView } from '@/components/ui/GradientView';
 import { Input } from '@/components/ui/Input';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function FingerprintScreen() {
   const [text, setText] = useState('Sample record text');
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   intro: { alignItems: 'center', paddingTop: spacing.xl },
   tile: { width: 84, height: 84, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   title: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 22,
     lineHeight: 30,
     color: colors.textHeading,

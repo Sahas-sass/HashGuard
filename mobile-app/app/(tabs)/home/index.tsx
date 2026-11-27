@@ -2,6 +2,7 @@
 // and a support call-out.
 import { router, type Href } from 'expo-router';
 import type { FC, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
 
@@ -30,44 +31,45 @@ import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { useDataStore } from '@/store/useDataStore';
 import type { TimelineCategory } from '@/types';
 import { formatWhen } from '@/utils/format';
-import { cardGap, colors, fontFamilyFor, gradients, radius, shadows, spacing, textStyle } from '@/theme';
+import { cardGap, colors, font, gradients, radius, shadows, spacing, textStyle } from '@/theme';
 
 type Action = { title: string; description: string; icon: FC<SvgProps>; href: Href };
 
 const actions: Action[] = [
   {
-    title: 'Quick Safety Check',
-    description: 'Get guidance for an online safety concern.',
+    title: 'home.quickCheckTitle',
+    description: 'home.quickCheckBody',
     icon: ShieldCheckIcon,
     href: '/quick-check/1',
   },
   {
-    title: 'AI Threat Assistant',
-    description: 'Understand suspicious messages.',
+    title: 'home.assistantTitle',
+    description: 'home.assistantBody',
     icon: SparklesIcon,
     href: '/threat-assistant',
   },
   {
-    title: 'Preserve Evidence',
-    description: 'Create a private evidence record.',
+    title: 'home.evidenceTitle',
+    description: 'home.evidenceBody',
     icon: LockIcon,
     href: '/evidence/new',
   },
   {
-    title: 'Privacy Check-up',
-    description: 'Review your privacy settings.',
+    title: 'home.privacyTitle',
+    description: 'home.privacyBody',
     icon: GearIcon,
     href: '/privacy-checkup',
   },
 ];
 
 const activityStyle: Record<TimelineCategory, { icon: FC<SvgProps>; status: string; tone: ChipTone }> = {
-  evidence: { icon: EvidencePlusIcon, status: 'Secured', tone: 'brand' },
-  reports: { icon: ShieldCheckIcon, status: 'Ready', tone: 'success' },
-  updates: { icon: ShieldCheckIcon, status: 'Updated', tone: 'lavender' },
+  evidence: { icon: EvidencePlusIcon, status: 'home.statusSecured', tone: 'brand' },
+  reports: { icon: ShieldCheckIcon, status: 'home.statusReady', tone: 'success' },
+  updates: { icon: ShieldCheckIcon, status: 'home.statusUpdated', tone: 'lavender' },
 };
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const timeline = useDataStore((s) => s.timeline);
   const recent = timeline.slice(0, 2);
 
@@ -77,29 +79,29 @@ export default function HomeScreen() {
       <View style={styles.header}>
         <BrandMark size={34} />
         <View style={styles.headerActions}>
-          <CircleButton label="Notifications">
+          <CircleButton label={t('home.notifications')}>
             <BellIcon />
             <View style={styles.badgeDot} />
           </CircleButton>
-          <CircleButton label="Profile" onPress={() => router.push('/settings')}>
+          <CircleButton label={t('home.profile')} onPress={() => router.push('/settings')}>
             <ProfileIcon />
           </CircleButton>
         </View>
       </View>
 
       <Text style={styles.greeting} accessibilityRole="header">
-        Hello, there!
+        {t('home.greeting')}
       </Text>
-      <Text style={styles.greetingSub}>Your digital safety space.</Text>
+      <Text style={styles.greetingSub}>{t('home.greetingSub')}</Text>
 
       {/* Hero */}
       <GradientView colors={gradients.hero.colors} angle={gradients.hero.angle} style={styles.hero}>
         <View style={styles.heroText}>
-          <Text style={styles.heroEyebrow}>Privacy first</Text>
-          <Text style={styles.heroTitle}>Your safety matters.</Text>
-          <Text style={styles.heroBody}>Take control of your digital safety, one step at a time.</Text>
+          <Text style={styles.heroEyebrow}>{t('home.heroEyebrow')}</Text>
+          <Text style={styles.heroTitle}>{t('home.heroTitle')}</Text>
+          <Text style={styles.heroBody}>{t('home.heroBody')}</Text>
           <Button
-            label="Explore Safety Tools"
+            label={t('home.heroCta')}
             size="sm"
             iconRight={<ArrowRightWhiteSm />}
             onPress={() => router.push('/quick-check/1')}
@@ -112,13 +114,13 @@ export default function HomeScreen() {
       </GradientView>
 
       {/* Quick actions */}
-      <SectionTitle title="What would you like to do?" />
+      <SectionTitle title={t('home.actionsTitle')} />
       <View style={styles.grid}>
         {actions.map(({ title, description, icon: Icon, href }) => (
           <Card
             key={title}
             onPress={() => router.push(href)}
-            accessibilityLabel={`${title}. ${description}`}
+            accessibilityLabel={`${t(title)}. ${t(description)}`}
             style={styles.actionCard}
           >
             <View style={styles.actionTop}>
@@ -127,16 +129,16 @@ export default function HomeScreen() {
               </IconTile>
               <CardArrow />
             </View>
-            <Text style={styles.actionTitle}>{title}</Text>
-            <Text style={styles.actionDescription}>{description}</Text>
+            <Text style={styles.actionTitle}>{t(title)}</Text>
+            <Text style={styles.actionDescription}>{t(description)}</Text>
           </Card>
         ))}
       </View>
 
       {/* Recent activity */}
-      <SectionTitle title="Recent Activity" actionLabel="View all" onAction={() => router.push('/evidence/timeline')} />
+      <SectionTitle title={t('home.recentTitle')} actionLabel={t('home.viewAll')} onAction={() => router.push('/evidence/timeline')} />
       {recent.length === 0 ? (
-        <EmptyState title="No activity yet" body="Records you create and reports you prepare will show here." />
+        <EmptyState title={t('home.emptyTitle')} body={t('home.emptyBody')} />
       ) : (
         <ListGroup>
           {recent.map((e) => {
@@ -144,11 +146,11 @@ export default function HomeScreen() {
             return (
               <ListRow
                 key={e.id}
-                title={e.title}
-                subtitle={`${formatWhen(e.createdAt)} · On device`}
+                title={t(`events.${e.title}`, { defaultValue: e.title })}
+                subtitle={`${formatWhen(e.createdAt)} · ${t('common.onDevice')}`}
                 icon={<Icon />}
                 iconTone="pink"
-                right={<Chip label={status} tone={tone} />}
+                right={<Chip label={t(status)} tone={tone} />}
               />
             );
           })}
@@ -159,15 +161,15 @@ export default function HomeScreen() {
       <Pressable
         onPress={() => router.push('/support')}
         accessibilityRole="button"
-        accessibilityLabel="Need someone to talk to? Explore trusted support and helpful resources."
+        accessibilityLabel={`${t('home.supportTitle')} ${t('home.supportBody')}`}
         style={({ pressed }) => [styles.support, pressed && styles.pressed]}
       >
         <IconTile tone="white" size={48} rounded={radius.md + 2}>
           <SupportPeople />
         </IconTile>
         <View style={styles.supportText}>
-          <Text style={styles.supportTitle}>Need someone to talk to?</Text>
-          <Text style={styles.supportBody}>Explore trusted support and helpful resources.</Text>
+          <Text style={styles.supportTitle}>{t('home.supportTitle')}</Text>
+          <Text style={styles.supportBody}>{t('home.supportBody')}</Text>
         </View>
         <ArrowRightPurple />
       </Pressable>
@@ -218,7 +220,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
 
   greeting: {
-    fontFamily: fontFamilyFor('en', 'bold'),
+    fontFamily: font('bold'),
     fontSize: 20,
     lineHeight: 28,
     color: colors.textHeading,
@@ -238,7 +240,7 @@ const styles = StyleSheet.create({
   heroText: { flex: 1, paddingRight: spacing.sm },
   heroEyebrow: { ...textStyle('overline'), color: colors.textEyebrow },
   heroTitle: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 27,
     lineHeight: 34,
     letterSpacing: -1,

@@ -2,17 +2,20 @@
 // to the PIN lock screen.
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
 
 import { Screen } from '@/components/layout/Screen';
+import { resumeRoute } from '@/i18n/language';
 import { useAuthStore } from '@/store/useAuthStore';
-import { fontFamilyFor, logoFontFamily, spacing } from '@/theme';
+import { font, logoFontFamily, spacing } from '@/theme';
 
 const SPLASH_DURATION_MS = 2400;
 
 export default function SplashScreen() {
   const status = useAuthStore((s) => s.status);
+  const { t } = useTranslation();
   const [minTimeDone, setMinTimeDone] = useState(false);
 
   useEffect(() => {
@@ -23,7 +26,8 @@ export default function SplashScreen() {
   // After the splash: first run -> onboarding, PIN set -> lock, else home.
   useEffect(() => {
     if (!minTimeDone || status === 'loading') return;
-    router.replace(status === 'setup' ? '/welcome' : status === 'locked' ? '/lock' : '/home');
+    if (status === 'setup') router.replace(resumeRoute === '/set-pin' ? '/set-pin' : '/welcome');
+    else router.replace(status === 'locked' ? '/lock' : '/home');
   }, [minTimeDone, status]);
 
   return (
@@ -33,10 +37,10 @@ export default function SplashScreen() {
         <Text style={styles.brand} accessibilityRole="header">
           HashGuard
         </Text>
-        <Text style={styles.tagline}>A safer space, when you need it.</Text>
+        <Text style={styles.tagline}>{t('splash.tagline')}</Text>
         <LoadingDots />
       </View>
-      <Text style={styles.footer}>Protect privacy. Preserve evidence. Empower people.</Text>
+      <Text style={styles.footer}>{t('splash.footer')}</Text>
     </Screen>
   );
 }
@@ -77,6 +81,7 @@ function SplashLogo() {
 }
 
 function LoadingDots() {
+  const { t } = useTranslation();
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -93,7 +98,7 @@ function LoadingDots() {
   }, [progress]);
 
   return (
-    <View style={styles.dots} accessibilityLabel="Loading">
+    <View style={styles.dots} accessibilityLabel={t('splash.loading')}>
       {[0, 1, 2].map((i) => {
         // Each dot peaks a third of the cycle after the previous one.
         const start = i / 3;
@@ -159,7 +164,7 @@ const styles = StyleSheet.create({
   brand: {
     marginTop: spacing.xxxl,
     marginBottom: spacing.xs,
-    fontFamily: fontFamilyFor('en', 'extrabold'),
+    fontFamily: font('extrabold'),
     fontSize: 32,
     lineHeight: 44,
     letterSpacing: -1.4,
@@ -167,7 +172,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   tagline: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 15,
     lineHeight: 22,
     color: '#988C9B',
@@ -187,7 +192,7 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xl,
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 12,
     lineHeight: 17,
     letterSpacing: 0.24,

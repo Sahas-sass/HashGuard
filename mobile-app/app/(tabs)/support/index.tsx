@@ -16,7 +16,7 @@ import { Card } from '@/components/ui/Card';
 import { GradientView } from '@/components/ui/GradientView';
 import { Toast } from '@/components/ui/Toast';
 import { useDataStore } from '@/store/useDataStore';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 const PREPARED_MESSAGE = 'Something online is worrying me. Can we talk when you have a moment?';
 
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   heroText: { flex: 1 },
   eyebrow: { ...textStyle('overline'), color: colors.textEyebrow },
   heroTitle: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 21,
     lineHeight: 29,
     color: colors.textHeading,
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: fontFamilyFor('en', 'extrabold'), fontSize: 20, color: colors.primary },
+  avatarText: { fontFamily: font('extrabold'), fontSize: 20, color: colors.primary },
   contactText: { flex: 1 },
   name: { ...textStyle('bodyStrong'), color: colors.text },
   meta: { ...textStyle('caption'), color: colors.textSecondary, marginTop: 1 },

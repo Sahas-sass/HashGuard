@@ -1,27 +1,43 @@
 // Onboarding 2: choose Sinhala, Tamil or English. Not in Figma; uses the
 // Add Evidence option styling. Each name is shown in its own script.
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import ArrowRightWhite from '../../assets/icons/arrow-right-white.svg';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { ScrollScreen } from '@/components/layout/ScrollScreen';
 import { Button } from '@/components/ui/Button';
-import { colors, fontFamilyFor, radius, spacing, textStyle, type Language } from '@/theme';
+import { appLanguage, applyLanguage, languageNames, saveLanguage, type Language } from '@/i18n/language';
+import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
 
-const languages: { value: Language; native: string; english: string }[] = [
-  { value: 'si', native: 'සිංහල', english: 'Sinhala' },
-  { value: 'ta', native: 'தமிழ்', english: 'Tamil' },
-  { value: 'en', native: 'English', english: 'English' },
-];
+const languages = (['si', 'ta', 'en'] as const).map((value) => ({ value, ...languageNames[value] }));
 
 export default function LanguageScreen() {
-  const [language, setLanguage] = useState<Language>('en');
+  // /language?from=settings returns to Settings instead of continuing onboarding.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromSettings = from === 'settings';
+  const { t } = useTranslation();
+  const [language, setLanguage] = useState<Language>(appLanguage);
+  const [busy, setBusy] = useState(false);
+
+  const next = async () => {
+    if (language === appLanguage) {
+      if (fromSettings) router.back();
+      else router.push('/set-pin');
+      return;
+    }
+    // A different language: save it and restart so every screen and font
+    // switches. Onboarding resumes at PIN setup afterwards.
+    setBusy(true);
+    await saveLanguage(language, fromSettings ? undefined : '/set-pin');
+    await applyLanguage();
+  };
 
   return (
     <ScrollScreen background="lock">
-      <ScreenHeader title="Choose a language" subtitle="You can change this later in Settings" onBack />
+      <ScreenHeader title={t('language.title')} subtitle={t('language.subtitle')} onBack />
 
       <View style={styles.options} accessibilityRole="radiogroup">
         {languages.map((l) => {
@@ -47,12 +63,14 @@ export default function LanguageScreen() {
 
       <Button
         variant="cta"
-        label="Continue"
+        label={t('common.continue')}
         iconRight={<ArrowRightWhite />}
         fullWidth
-        onPress={() => router.push('/set-pin')}
+        loading={busy}
+        onPress={next}
         style={styles.cta}
       />
+      {language !== appLanguage ? <Text style={styles.note}>{t('language.restartNote')}</Text> : null}
     </ScrollScreen>
   );
 }
@@ -76,4 +94,5 @@ const styles = StyleSheet.create({
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: '#D7CCE0' },
   radioSelected: { borderWidth: 6, borderColor: colors.primary },
   cta: { marginTop: spacing.xxl },
+  note: { ...textStyle('caption'), color: colors.textSecondary, textAlign: 'center', marginTop: spacing.md },
 });

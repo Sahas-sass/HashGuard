@@ -8,7 +8,7 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { GradientView } from '@/components/ui/GradientView';
 import { safetySteps } from '@/data/sampleCases';
 import { useDataStore } from '@/store/useDataStore';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function SafetyPlanScreen() {
   // Ticks are saved on the device ("plan:0", "plan:1", …).
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   intro: { alignItems: 'center', paddingTop: spacing.xxxl, paddingBottom: spacing.xl, paddingHorizontal: spacing.md },
   tile: { width: 84, height: 84, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   title: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 24,
     lineHeight: 32,
     color: colors.textHeading,

@@ -6,7 +6,10 @@
 // (7–10 px body), which is too small to read on a real phone.
 import { Platform, type TextStyle } from 'react-native';
 
-export type Language = 'en' | 'si' | 'ta';
+import { appLanguage, type Language } from '@/i18n/language';
+
+export type { Language };
+
 export type FontWeight = 'regular' | 'medium' | 'semibold' | 'bold' | 'extrabold';
 
 /** Font family names, as registered with `useFonts` in the root layout. */
@@ -43,6 +46,11 @@ export const logoFontFamily = Platform.select({
 
 export function fontFamilyFor(language: Language, weight: FontWeight = 'regular'): string {
   return fontFamilies[language][weight];
+}
+
+/** Font family for the app's current language. */
+export function font(weight: FontWeight = 'regular'): string {
+  return fontFamilies[appLanguage][weight];
 }
 
 type Variant = {
@@ -94,7 +102,7 @@ export type TextVariant = keyof typeof textVariants;
  * Sinhala and Tamil glyphs are taller, so they get extra line height,
  * and letter-spacing is dropped because it breaks their shaping.
  */
-export function textStyle(variant: TextVariant, language: Language = 'en'): TextStyle {
+export function textStyle(variant: TextVariant, language: Language = appLanguage): TextStyle {
   const v: Variant = textVariants[variant];
   const isLatin = language === 'en';
   const extraLineHeight = isLatin ? 0 : Math.round(v.fontSize * 0.25);

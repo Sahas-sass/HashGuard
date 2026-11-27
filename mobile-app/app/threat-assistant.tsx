@@ -13,7 +13,7 @@ import { Card } from '@/components/ui/Card';
 import { GradientView } from '@/components/ui/GradientView';
 import { Input } from '@/components/ui/Input';
 import { analyzeMessage, type AnalysisResult } from '@/services/threatAnalyzer';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 const headline: Record<AnalysisResult['level'], string> = {
   none: 'No common warning signs found',
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   result: { marginTop: spacing.xl, padding: spacing.lg },
   resultHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   tile: { width: 58, height: 58, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  resultTitle: { fontFamily: fontFamilyFor('en', 'regular'), fontSize: 19, lineHeight: 26, color: colors.textHeading, flex: 1 },
+  resultTitle: { fontFamily: font('regular'), fontSize: 19, lineHeight: 26, color: colors.textHeading, flex: 1 },
   sign: { marginTop: spacing.md, paddingLeft: spacing.md, borderLeftWidth: 3, borderLeftColor: '#E7DEEF' },
   signLabel: { ...textStyle('bodyStrong'), color: colors.text },
   signBody: { ...textStyle('caption'), fontSize: 13, lineHeight: 19, color: colors.textSecondary },

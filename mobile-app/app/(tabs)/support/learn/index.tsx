@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { GradientView } from '@/components/ui/GradientView';
 import { lessons } from '@/data/lessons';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function LearningScreen() {
   return (
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   text: { flex: 1 },
   pill: { borderRadius: radius.pill },
   title: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 16,
     lineHeight: 22,
     color: colors.textHeading,

@@ -2,6 +2,7 @@
 // accessibility and app preferences.
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text } from 'react-native';
 
 import RowArrow from '../../../assets/icons/row-arrow.svg';
@@ -18,12 +19,14 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { Toggle } from '@/components/ui/Toggle';
 import { loadDemoData } from '@/data/demo';
+import { appLanguage, languageNames } from '@/i18n/language';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDataStore } from '@/store/useDataStore';
 import { confirm } from '@/utils/confirm';
 import { colors, spacing, textStyle } from '@/theme';
 
 export default function SettingsScreen() {
+  const { t } = useTranslation();
   const hasPin = useAuthStore((s) => s.hasPin);
   const prefs = useAuthStore((s) => s.prefs);
   const biometricsAvailable = useAuthStore((s) => s.biometricsAvailable);
@@ -36,9 +39,9 @@ export default function SettingsScreen() {
 
   const loadDemo = async () => {
     const ok = await confirm({
-      title: 'Load demo data?',
-      message: 'Adds fictional records, cases and contacts so you can show how the app works.',
-      confirmLabel: 'Load',
+      title: t('settings.loadDemoTitle'),
+      message: t('settings.loadDemoBody'),
+      confirmLabel: t('settings.loadDemoConfirm'),
     });
     if (!ok) return;
     await loadDemoData();
@@ -47,9 +50,9 @@ export default function SettingsScreen() {
 
   const deleteAll = async () => {
     const ok = await confirm({
-      title: 'Delete all data?',
-      message: 'This permanently removes your records, cases, contacts and PIN from this phone. It cannot be undone.',
-      confirmLabel: 'Delete everything',
+      title: t('settings.deleteAllTitle'),
+      message: t('settings.deleteAllBody'),
+      confirmLabel: t('settings.deleteAllConfirm'),
       destructive: true,
     });
     if (!ok) return;
@@ -68,112 +71,112 @@ export default function SettingsScreen() {
 
   return (
     <TabScreen>
-      <ScreenHeader title="Settings" subtitle="Your space, your choices" />
+      <ScreenHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
-      <GroupLabel>Account</GroupLabel>
+      <GroupLabel>{t('settings.groupAccount')}</GroupLabel>
       <ListGroup>
-        <ListRow title="Profile" subtitle="Private on-device profile" icon={<ProfileIcon />} right={<RowArrow />} onPress={() => {}} />
+        <ListRow title={t('settings.profile')} subtitle={t('settings.profileSub')} icon={<ProfileIcon />} right={<RowArrow />} onPress={() => {}} />
         <ListRow
-          title={hasPin ? 'Change PIN' : 'Set a PIN'}
-          subtitle={hasPin ? 'Update your 4-digit access code' : 'Keep the app private on this phone'}
+          title={hasPin ? t('settings.changePin') : t('settings.setPin')}
+          subtitle={hasPin ? t('settings.changePinSub') : t('settings.setPinSub')}
           icon={<LockIcon />}
           right={<RowArrow />}
           onPress={() => router.push({ pathname: '/set-pin', params: { mode: 'change' } })}
         />
       </ListGroup>
 
-      <GroupLabel>Privacy &amp; Security</GroupLabel>
+      <GroupLabel>{t('settings.groupPrivacy')}</GroupLabel>
       <ListGroup>
         <ListRow
-          title="App lock"
-          subtitle="Require PIN on launch"
+          title={t('settings.appLock')}
+          subtitle={t('settings.appLockSub')}
           icon={<LockIcon />}
-          right={<Toggle value={hasPin && prefs.appLock} onValueChange={toggleAppLock} accessibilityLabel="App lock" />}
+          right={<Toggle value={hasPin && prefs.appLock} onValueChange={toggleAppLock} accessibilityLabel={t('settings.appLock')} />}
         />
         {hasPin ? (
           <ListRow
-            title="Fingerprint unlock"
-            subtitle={biometricsAvailable ? 'Use your fingerprint or face' : 'Not set up on this device'}
+            title={t('settings.fingerprint')}
+            subtitle={biometricsAvailable ? t('settings.fingerprintSub') : t('settings.fingerprintUnavailable')}
             icon={<LockIcon />}
             right={
               <Toggle
                 value={prefs.biometrics}
                 onValueChange={setBiometrics}
                 disabled={!biometricsAvailable}
-                accessibilityLabel="Fingerprint unlock"
+                accessibilityLabel={t('settings.fingerprint')}
               />
             }
           />
         ) : null}
         <ListRow
-          title="Quick Exit"
-          subtitle="Open a harmless neutral screen"
+          title={t('settings.quickExit')}
+          subtitle={t('settings.quickExitSub')}
           icon={<EyeOffIcon />}
-          right={<Toggle value={quickExit} onValueChange={setQuickExit} accessibilityLabel="Quick Exit" />}
+          right={<Toggle value={quickExit} onValueChange={setQuickExit} accessibilityLabel={t('settings.quickExit')} />}
         />
         <ListRow
-          title="Private notifications"
-          subtitle="Hide sensitive details"
+          title={t('settings.privateNotifications')}
+          subtitle={t('settings.privateNotificationsSub')}
           icon={<BellIcon />}
           right={
             <Toggle
               value={privateNotifications}
               onValueChange={setPrivateNotifications}
-              accessibilityLabel="Private notifications"
+              accessibilityLabel={t('settings.privateNotifications')}
             />
           }
         />
         <ListRow
-          title="Try Quick Exit"
-          subtitle="Prototype demonstration"
+          title={t('settings.tryQuickExit')}
+          subtitle={t('settings.tryQuickExitSub')}
           icon={<EyeOffIcon />}
           right={<RowArrow />}
           onPress={() => router.push('/neutral')}
         />
       </ListGroup>
 
-      <GroupLabel>Accessibility</GroupLabel>
+      <GroupLabel>{t('settings.groupAccessibility')}</GroupLabel>
       <ListGroup>
         <ListRow
-          title="Language"
-          subtitle="English"
+          title={t('settings.language')}
+          subtitle={languageNames[appLanguage].native}
           icon={<LanguageIcon />}
           right={<RowArrow />}
-          onPress={() => router.push('/language')}
+          onPress={() => router.push({ pathname: '/language', params: { from: 'settings' } })}
         />
-        <ListRow title="Text size" subtitle="Default" icon={<TextSizeIcon />} right={<RowArrow />} onPress={() => {}} />
+        <ListRow title={t('settings.textSize')} subtitle={t('settings.textSizeSub')} icon={<TextSizeIcon />} right={<RowArrow />} onPress={() => {}} />
       </ListGroup>
 
-      <GroupLabel>App Preferences</GroupLabel>
+      <GroupLabel>{t('settings.groupPreferences')}</GroupLabel>
       <ListGroup>
-        <ListRow title="Theme" subtitle="Light" icon={<ThemeIcon />} right={<RowArrow />} onPress={() => {}} />
+        <ListRow title={t('settings.theme')} subtitle={t('settings.themeSub')} icon={<ThemeIcon />} right={<RowArrow />} onPress={() => {}} />
         <ListRow
-          title="About HashGuard"
-          subtitle="Privacy-first frontend prototype"
+          title={t('settings.about')}
+          subtitle={t('settings.aboutSub')}
           icon={<AboutIcon />}
           right={<RowArrow />}
           onPress={() => {}}
         />
       </ListGroup>
 
-      <GroupLabel>Your data</GroupLabel>
+      <GroupLabel>{t('settings.groupData')}</GroupLabel>
       <ListGroup>
         <ListRow
-          title="Load demo data"
-          subtitle="Fictional records for presentations"
+          title={t('settings.loadDemo')}
+          subtitle={t('settings.loadDemoSub')}
           icon={<AboutIcon />}
           right={<RowArrow />}
           onPress={loadDemo}
         />
         <ListRow
-          title="Delete all my data"
-          subtitle="Removes records, contacts and your PIN from this phone"
+          title={t('settings.deleteAll')}
+          subtitle={t('settings.deleteAllSub')}
           icon={<LockIcon />}
           right={<RowArrow />}
           onPress={deleteAll}
         />
       </ListGroup>
-      <Text style={styles.storageNote}>Everything HashGuard saves stays on this phone. Nothing is uploaded.</Text>
+      <Text style={styles.storageNote}>{t('settings.storageNote')}</Text>
     </TabScreen>
   );
 }

@@ -7,7 +7,7 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { ScrollScreen } from '@/components/layout/ScrollScreen';
 import { Card } from '@/components/ui/Card';
 import { GradientView } from '@/components/ui/GradientView';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 const tips = [
   { title: 'Stay calm and listen', body: 'Thank them for telling you. How you react first matters most.' },
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   hero: { marginTop: spacing.lg, borderRadius: radius.nav, padding: spacing.xl, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   heroText: { flex: 1 },
   eyebrow: { ...textStyle('overline'), color: colors.textEyebrow },
-  heroTitle: { fontFamily: fontFamilyFor('en', 'regular'), fontSize: 21, lineHeight: 29, color: colors.textHeading, marginTop: spacing.sm },
+  heroTitle: { fontFamily: font('regular'), fontSize: 21, lineHeight: 29, color: colors.textHeading, marginTop: spacing.sm },
   list: { marginTop: spacing.lg, gap: spacing.sm + 2 },
   card: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg },
   number: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.iconTileLavender, alignItems: 'center', justifyContent: 'center' },

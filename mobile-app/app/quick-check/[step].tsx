@@ -2,6 +2,7 @@
 // One question per screen, then calm guidance based on the answers.
 // Answers travel in the URL (a1, a2, a3) and are never stored.
 import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import ArrowRightPurple from '../../assets/icons/arrow-right-purple.svg';
@@ -12,23 +13,20 @@ import { Card } from '@/components/ui/Card';
 import { GradientView } from '@/components/ui/GradientView';
 import { ListRow } from '@/components/ui/ListRow';
 import { ProgressBar } from '@/components/ui/ProgressBar';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 type Answer = 'yes' | 'no' | 'unsure';
 
-const questions = [
-  'Has something private been shared, or threatened to be shared?',
-  'Is someone asking you for something, like images, money or secrecy?',
-  'Do you feel unsafe right now?',
-] as const;
+const questions = ['quickCheck.q1', 'quickCheck.q2', 'quickCheck.q3'] as const;
 
 const answers: { value: Answer; label: string }[] = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
-  { value: 'unsure', label: 'I’m not sure' },
+  { value: 'yes', label: 'quickCheck.yes' },
+  { value: 'no', label: 'quickCheck.no' },
+  { value: 'unsure', label: 'quickCheck.unsure' },
 ];
 
 export default function QuickCheckScreen() {
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ step: string; a1?: Answer; a2?: Answer; a3?: Answer }>();
   const step = params.step === 'result' ? questions.length + 1 : Math.max(1, Number(params.step) || 1);
   const given: Partial<Record<'a1' | 'a2' | 'a3', Answer>> = { a1: params.a1, a2: params.a2, a3: params.a3 };
@@ -45,13 +43,13 @@ export default function QuickCheckScreen() {
 
   return (
     <ScrollScreen>
-      <ScreenHeader title="Quick Safety Check" subtitle={`Question ${step} of ${questions.length}`} onBack />
+      <ScreenHeader title={t('quickCheck.title')} subtitle={t('quickCheck.questionOf', { n: step, total: questions.length })} onBack />
       <View style={styles.progress}>
         <ProgressBar progress={step / (questions.length + 1)} />
       </View>
 
       <Text style={styles.question} accessibilityRole="header">
-        {questions[step - 1]}
+        {t(questions[step - 1])}
       </Text>
 
       <View style={styles.options}>
@@ -62,33 +60,32 @@ export default function QuickCheckScreen() {
             accessibilityRole="button"
             style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
           >
-            <Text style={styles.optionText}>{a.label}</Text>
+            <Text style={styles.optionText}>{t(a.label)}</Text>
           </Pressable>
         ))}
       </View>
 
-      <Text style={styles.note}>Your answers are not saved.</Text>
+      <Text style={styles.note}>{t('quickCheck.notSaved')}</Text>
     </ScrollScreen>
   );
 }
 
 function Result({ unsafe, pressured }: { unsafe: boolean; pressured: boolean }) {
+  const { t } = useTranslation();
   const next: { title: string; subtitle: string; href: Href }[] = [
-    { title: 'Preserve evidence', subtitle: 'Create a private record on this device', href: '/evidence/new' },
-    { title: 'See your action plan', subtitle: 'Calm, practical next steps', href: '/action-plan' },
-    { title: 'Talk to someone you trust', subtitle: 'Prepare a message', href: '/support' },
+    { title: t('quickCheck.nextEvidence'), subtitle: t('quickCheck.nextEvidenceSub'), href: '/evidence/new' },
+    { title: t('quickCheck.nextPlan'), subtitle: t('quickCheck.nextPlanSub'), href: '/action-plan' },
+    { title: t('quickCheck.nextSupport'), subtitle: t('quickCheck.nextSupportSub'), href: '/support' },
   ];
 
   return (
     <ScrollScreen>
-      <ScreenHeader title="Quick Safety Check" subtitle="Your next steps" onBack={() => router.replace('/home')} />
+      <ScreenHeader title={t('quickCheck.title')} subtitle={t('quickCheck.resultSubtitle')} onBack={() => router.replace('/home')} />
 
       {unsafe ? (
         <View style={styles.urgent} accessibilityRole="alert">
-          <Text style={styles.urgentTitle}>If you are in danger right now</Text>
-          <Text style={styles.urgentBody}>
-            Contact local emergency services, or go to a trusted adult nearby. Your safety comes first.
-          </Text>
+          <Text style={styles.urgentTitle}>{t('quickCheck.urgentTitle')}</Text>
+          <Text style={styles.urgentBody}>{t('quickCheck.urgentBody')}</Text>
         </View>
       ) : null}
 
@@ -96,11 +93,9 @@ function Result({ unsafe, pressured }: { unsafe: boolean; pressured: boolean }) 
         <GradientView colors={['#F9DFEC', '#E3D6FB']} angle={135} style={styles.tile}>
           <HeroShield />
         </GradientView>
-        <Text style={styles.resultTitle}>This is not your fault.</Text>
+        <Text style={styles.resultTitle}>{t('quickCheck.resultTitle')}</Text>
         <Text style={styles.resultBody}>
-          {pressured
-            ? 'You do not have to reply or do what they ask. Keeping a private record and talking to someone you trust can help.'
-            : 'It is okay to check in. Here are some steps you can take whenever you are ready.'}
+          {pressured ? t('quickCheck.resultPressured') : t('quickCheck.resultCalm')}
         </Text>
       </View>
 
@@ -123,7 +118,7 @@ function Result({ unsafe, pressured }: { unsafe: boolean; pressured: boolean }) 
 const styles = StyleSheet.create({
   progress: { marginTop: spacing.md },
   question: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 23,
     lineHeight: 31,
     color: colors.textHeading,
@@ -149,7 +144,7 @@ const styles = StyleSheet.create({
   intro: { alignItems: 'center', paddingTop: spacing.xl, paddingHorizontal: spacing.md },
   tile: { width: 84, height: 84, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   resultTitle: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 24,
     lineHeight: 32,
     color: colors.textHeading,

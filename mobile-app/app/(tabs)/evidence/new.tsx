@@ -19,7 +19,7 @@ import { Toast } from '@/components/ui/Toast';
 import { evidenceTypeLabel, evidenceTypes } from '@/data/sampleEvidence';
 import { useDataStore } from '@/store/useDataStore';
 import type { EvidenceType } from '@/types';
-import { colors, fontFamilyFor, radius, screenPadding, spacing, textStyle } from '@/theme';
+import { colors, font, radius, screenPadding, spacing, textStyle } from '@/theme';
 
 const TOTAL_STEPS = 5;
 
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   intro: { alignItems: 'center', paddingTop: spacing.huge - 8, paddingHorizontal: spacing.md },
   heroTile: { width: 84, height: 84, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   introTitle: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 24,
     lineHeight: 32,
     color: colors.textHeading,
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
 
   section: { marginTop: spacing.xl },
   question: {
-    fontFamily: fontFamilyFor('en', 'regular'),
+    fontFamily: font('regular'),
     fontSize: 21,
     lineHeight: 28,
     color: colors.textHeading,

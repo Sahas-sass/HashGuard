@@ -3,6 +3,7 @@
 //   /set-pin?mode=change   -> from Settings: current PIN, then new PIN twice
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PinPad, PIN_LENGTH } from '@/components/features/PinPad';
@@ -15,14 +16,15 @@ import { colors, radius, shadows, spacing, textStyle } from '@/theme';
 type Step = 'current' | 'new' | 'confirm';
 
 const copy: Record<Step, { title: string; prompt: string }> = {
-  current: { title: 'Change PIN', prompt: 'Enter your current PIN' },
-  new: { title: 'Create a PIN', prompt: 'Choose a 4-digit PIN' },
-  confirm: { title: 'Confirm your PIN', prompt: 'Enter the same PIN again' },
+  current: { title: 'setPin.titleChange', prompt: 'setPin.promptCurrent' },
+  new: { title: 'setPin.titleCreate', prompt: 'setPin.promptNew' },
+  confirm: { title: 'setPin.titleConfirm', prompt: 'setPin.promptConfirm' },
 };
 
 export default function SetPinScreen() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const changing = mode === 'change';
+  const { t } = useTranslation();
   const hasPin = useAuthStore((s) => s.hasPin);
   const verify = useAuthStore((s) => s.verify);
   const createPin = useAuthStore((s) => s.createPin);
@@ -51,8 +53,8 @@ export default function SetPinScreen() {
         } else {
           setError(
             result.reason === 'locked'
-              ? 'Too many attempts. Please try again later.'
-              : `That PIN is not right. ${result.attemptsLeft} attempts left.`,
+              ? t('setPin.tooMany')
+              : t('setPin.wrongCurrent', { count: result.attemptsLeft }),
           );
         }
         return;
@@ -65,7 +67,7 @@ export default function SetPinScreen() {
       }
       // confirm
       if (entered !== first) {
-        setError('The PINs did not match. Please try again.');
+        setError(t('setPin.mismatch'));
         setFirst('');
         setPin('');
         setStep('new');
@@ -84,7 +86,7 @@ export default function SetPinScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [pin, step, first, changing, verify, createPin]);
+  }, [pin, step, first, changing, verify, createPin, t]);
 
   const skip = async () => {
     await skipPin();
@@ -94,13 +96,13 @@ export default function SetPinScreen() {
   return (
     <ScrollScreen background="lock">
       <ScreenHeader
-        title={changing && step !== 'current' ? 'New PIN' : copy[step].title}
-        subtitle="Keeps the app private on this phone"
+        title={changing && step !== 'current' ? t('setPin.titleNew') : t(copy[step].title)}
+        subtitle={t('setPin.subtitle')}
         onBack
       />
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{copy[step].prompt}</Text>
+        <Text style={styles.cardTitle}>{t(copy[step].prompt)}</Text>
         <PinPad
           value={pin}
           onChange={(v) => {
@@ -117,11 +119,11 @@ export default function SetPinScreen() {
       </View>
 
       <Text style={styles.note}>
-        Your PIN is never stored. Only a scrambled fingerprint of it is kept in this phone’s secure storage.
+        {t('setPin.note')}
       </Text>
 
       {!changing ? (
-        <Button label="Skip for now" variant="ghost" onPress={skip} style={styles.skip} />
+        <Button label={t('setPin.skip')} variant="ghost" onPress={skip} style={styles.skip} />
       ) : null}
     </ScrollScreen>
   );

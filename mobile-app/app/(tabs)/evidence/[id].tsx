@@ -10,7 +10,7 @@ import { Chip } from '@/components/ui/Chip';
 import { evidenceTypeLabel, statusChip } from '@/data/sampleEvidence';
 import { useDataStore } from '@/store/useDataStore';
 import { formatDate } from '@/utils/format';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function EvidenceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   pill: { borderRadius: radius.pill },
   field: { marginTop: spacing.md },
   label: { ...textStyle('caption'), color: colors.textSecondary },
-  value: { fontFamily: fontFamilyFor('en', 'regular'), fontSize: 16, lineHeight: 23, color: colors.text, marginTop: 2 },
+  value: { fontFamily: font('regular'), fontSize: 16, lineHeight: 23, color: colors.text, marginTop: 2 },
   body: { ...textStyle('body'), color: colors.textSecondary, marginTop: spacing.lg },
   cta: { marginTop: spacing.xl },
 });

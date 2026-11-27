@@ -2,7 +2,7 @@
 // used in screen headers.
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamilyFor, gradients, logoFontFamily } from '@/theme';
+import { colors, font, gradients, logoFontFamily } from '@/theme';
 import { GradientView } from './GradientView';
 
 type BrandMarkProps = {
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
     color: colors.logoLetter,
   },
   wordmark: {
-    fontFamily: fontFamilyFor('en', 'extrabold'),
+    fontFamily: font('extrabold'),
     fontSize: 18,
     lineHeight: 24,
     color: colors.textHeading,

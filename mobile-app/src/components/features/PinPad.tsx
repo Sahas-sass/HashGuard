@@ -1,8 +1,9 @@
 // PinPad: PIN dots and round gradient keypad (Figma: "Pin Code").
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { GradientView } from '@/components/ui/GradientView';
-import { colors, fontFamilyFor, gradients, textStyle } from '@/theme';
+import { colors, font, gradients, textStyle } from '@/theme';
 
 export const PIN_LENGTH = 4;
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'delete'] as const;
@@ -16,6 +17,7 @@ type PinPadProps = {
 };
 
 export function PinPad({ value, onChange, disabled }: PinPadProps) {
+  const { t } = useTranslation();
   const press = (key: (typeof KEYS)[number]) => {
     if (disabled) return;
     if (key === 'delete') onChange(value.slice(0, -1));
@@ -24,7 +26,7 @@ export function PinPad({ value, onChange, disabled }: PinPadProps) {
 
   return (
     <View style={styles.root}>
-      <View style={styles.dots} accessibilityLabel={`${value.length} of ${PIN_LENGTH} digits entered`}>
+      <View style={styles.dots} accessibilityLabel={t('pinpad.digitsEntered', { count: value.length, total: PIN_LENGTH })}>
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <View key={i} style={[styles.dot, i < value.length && styles.dotFilled]} />
         ))}
@@ -40,7 +42,7 @@ export function PinPad({ value, onChange, disabled }: PinPadProps) {
                 onPress={() => press(key)}
                 disabled={disabled}
                 accessibilityRole="button"
-                accessibilityLabel={key === 'delete' ? 'Delete last digit' : `Enter ${key}`}
+                accessibilityLabel={key === 'delete' ? t('pinpad.delete') : t('pinpad.enter', { digit: key })}
                 style={({ pressed }) => [styles.keyPress, pressed && styles.keyPressed]}
               >
                 {key === 'delete' ? (
@@ -73,5 +75,5 @@ const styles = StyleSheet.create({
   keyPressed: { opacity: 0.6, transform: [{ scale: 0.96 }] },
   key: { width: KEY, height: KEY, borderRadius: KEY / 2, alignItems: 'center', justifyContent: 'center' },
   keyText: { ...textStyle('keypad'), color: colors.keypadText },
-  deleteText: { fontFamily: fontFamilyFor('en', 'semibold'), fontSize: 24, color: colors.keypadMuted },
+  deleteText: { fontFamily: font('semibold'), fontSize: 24, color: colors.keypadMuted },
 });

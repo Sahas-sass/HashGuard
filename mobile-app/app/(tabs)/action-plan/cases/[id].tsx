@@ -12,7 +12,7 @@ import { caseStatusChip } from '@/data/sampleCases';
 import { useDataStore } from '@/store/useDataStore';
 import type { CaseStatus } from '@/types';
 import { formatDate } from '@/utils/format';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function CaseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   pill: { borderRadius: radius.pill },
   field: { marginTop: spacing.md },
   label: { ...textStyle('caption'), color: colors.textSecondary },
-  value: { fontFamily: fontFamilyFor('en', 'regular'), fontSize: 16, lineHeight: 23, color: colors.text, marginTop: 2 },
+  value: { fontFamily: font('regular'), fontSize: 16, lineHeight: 23, color: colors.text, marginTop: 2 },
   statusRow: { marginTop: spacing.sm },
   cta: { marginTop: spacing.xl },
 });
