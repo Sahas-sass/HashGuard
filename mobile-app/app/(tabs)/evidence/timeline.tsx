@@ -12,10 +12,12 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { FilterPills } from '@/components/ui/FilterPills';
 import { IconTile } from '@/components/ui/IconTile';
 import {
-  sampleTimeline,
   timelineCategoryLabel,
-  type TimelineCategory,
 } from '@/data/sampleEvidence';
+import { EmptyState } from '@/components/layout/EmptyState';
+import { useDataStore } from '@/store/useDataStore';
+import type { TimelineCategory } from '@/types';
+import { formatWhen } from '@/utils/format';
 import { colors, spacing, textStyle } from '@/theme';
 
 type Filter = 'all' | TimelineCategory;
@@ -35,9 +37,10 @@ const icons: Record<TimelineCategory, FC<SvgProps>> = {
 
 export default function EvidenceTimelineScreen() {
   const [filter, setFilter] = useState<Filter>('all');
+  const timeline = useDataStore((s) => s.timeline);
   const events = useMemo(
-    () => (filter === 'all' ? sampleTimeline : sampleTimeline.filter((e) => e.category === filter)),
-    [filter],
+    () => (filter === 'all' ? timeline : timeline.filter((e) => e.category === filter)),
+    [filter, timeline],
   );
 
   return (
@@ -49,10 +52,13 @@ export default function EvidenceTimelineScreen() {
       </View>
 
       <View style={styles.timeline}>
+        {events.length === 0 ? (
+          <EmptyState title="Nothing here yet" body="Activity such as new records and prepared reports appears here." />
+        ) : null}
         {events.map((e) => {
           const Icon = icons[e.category];
           return (
-            <View key={e.title} style={styles.item}>
+            <View key={e.id} style={styles.item}>
               <View style={styles.rail}>
                 <IconTile tone="lavender" size={40} rounded={13} style={styles.tile}>
                   <Icon />
@@ -62,7 +68,7 @@ export default function EvidenceTimelineScreen() {
               <View style={styles.body}>
                 <Text style={styles.title}>{e.title}</Text>
                 <Text style={styles.meta}>
-                  {e.when} · {timelineCategoryLabel[e.category]}
+                  {formatWhen(e.createdAt)} · {timelineCategoryLabel[e.category]}
                 </Text>
               </View>
             </View>

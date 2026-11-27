@@ -15,14 +15,14 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { Card } from '@/components/ui/Card';
 import { GradientView } from '@/components/ui/GradientView';
 import { Toast } from '@/components/ui/Toast';
-import { useContactsStore } from '@/store/useContactsStore';
+import { useDataStore } from '@/store/useDataStore';
 import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
 
 const PREPARED_MESSAGE = 'Something online is worrying me. Can we talk when you have a moment?';
 
 export default function TrustedCircleScreen() {
-  const contacts = useContactsStore((s) => s.contacts);
-  const remove = useContactsStore((s) => s.remove);
+  const contacts = useDataStore((s) => s.contacts);
+  const remove = useDataStore((s) => s.removeContact);
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
 
@@ -76,7 +76,7 @@ export default function TrustedCircleScreen() {
                   {c.relationship} · Prefers {c.prefers}
                 </Text>
               </View>
-              <IconButton label={`Edit ${c.name}`} onPress={() => router.push('/support/trusted-circle/add')}>
+              <IconButton label={`Edit ${c.name}`} onPress={() => router.push({ pathname: '/support/trusted-circle/add', params: { id: c.id } })}>
                 <EditIcon />
               </IconButton>
               <IconButton label={`Remove ${c.name}`} onPress={() => remove(c.id)}>

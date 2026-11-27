@@ -17,7 +17,10 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { Toggle } from '@/components/ui/Toggle';
+import { loadDemoData } from '@/data/demo';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useDataStore } from '@/store/useDataStore';
+import { confirm } from '@/utils/confirm';
 import { colors, spacing, textStyle } from '@/theme';
 
 export default function SettingsScreen() {
@@ -26,6 +29,34 @@ export default function SettingsScreen() {
   const biometricsAvailable = useAuthStore((s) => s.biometricsAvailable);
   const setAppLock = useAuthStore((s) => s.setAppLock);
   const setBiometrics = useAuthStore((s) => s.setBiometrics);
+
+  const loadData = useDataStore((s) => s.load);
+  const wipe = useDataStore((s) => s.wipe);
+  const resetAll = useAuthStore((s) => s.resetAll);
+
+  const loadDemo = async () => {
+    const ok = await confirm({
+      title: 'Load demo data?',
+      message: 'Adds fictional records, cases and contacts so you can show how the app works.',
+      confirmLabel: 'Load',
+    });
+    if (!ok) return;
+    await loadDemoData();
+    await loadData();
+  };
+
+  const deleteAll = async () => {
+    const ok = await confirm({
+      title: 'Delete all data?',
+      message: 'This permanently removes your records, cases, contacts and PIN from this phone. It cannot be undone.',
+      confirmLabel: 'Delete everything',
+      destructive: true,
+    });
+    if (!ok) return;
+    await wipe();
+    await resetAll();
+    router.replace('/welcome');
+  };
 
   // Turning app lock on without a PIN sends you to create one first.
   const toggleAppLock = (on: boolean) => {
@@ -124,6 +155,25 @@ export default function SettingsScreen() {
           onPress={() => {}}
         />
       </ListGroup>
+
+      <GroupLabel>Your data</GroupLabel>
+      <ListGroup>
+        <ListRow
+          title="Load demo data"
+          subtitle="Fictional records for presentations"
+          icon={<AboutIcon />}
+          right={<RowArrow />}
+          onPress={loadDemo}
+        />
+        <ListRow
+          title="Delete all my data"
+          subtitle="Removes records, contacts and your PIN from this phone"
+          icon={<LockIcon />}
+          right={<RowArrow />}
+          onPress={deleteAll}
+        />
+      </ListGroup>
+      <Text style={styles.storageNote}>Everything HashGuard saves stays on this phone. Nothing is uploaded.</Text>
     </TabScreen>
   );
 }
@@ -137,6 +187,12 @@ function GroupLabel({ children }: { children: string }) {
 }
 
 const styles = StyleSheet.create({
+  storageNote: {
+    ...textStyle('caption'),
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.lg,
+  },
   groupLabel: {
     ...textStyle('groupLabel'),
     color: colors.textHeading,

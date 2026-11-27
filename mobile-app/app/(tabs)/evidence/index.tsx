@@ -12,17 +12,20 @@ import { RecordCard } from '@/components/features/RecordCard';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { sampleEvidence, statusChip } from '@/data/sampleEvidence';
+import { EmptyState } from '@/components/layout/EmptyState';
+import { evidenceMeta, statusChip } from '@/data/sampleEvidence';
+import { useDataStore } from '@/store/useDataStore';
 import { colors, radius, spacing, textStyle } from '@/theme';
 
 export default function EvidenceVaultScreen() {
   const [query, setQuery] = useState('');
+  const evidence = useDataStore((s) => s.evidence);
 
   const records = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return sampleEvidence;
-    return sampleEvidence.filter((r) => `${r.title} ${r.id}`.toLowerCase().includes(q));
-  }, [query]);
+    if (!q) return evidence;
+    return evidence.filter((r) => `${r.title} ${r.id}`.toLowerCase().includes(q));
+  }, [query, evidence]);
 
   return (
     <TabScreen>
@@ -56,12 +59,19 @@ export default function EvidenceVaultScreen() {
             key={r.id}
             id={r.id}
             title={r.title}
-            meta={`${r.date} · Fingerprint: ${r.fingerprint}`}
+            meta={evidenceMeta(r)}
             status={statusChip[r.status]}
             onPress={() => router.push(`/evidence/${r.id}`)}
           />
         ))}
-        {records.length === 0 ? <Text style={styles.empty}>No records match “{query}”.</Text> : null}
+        {evidence.length === 0 ? (
+          <EmptyState
+            title="No records yet"
+            body="Records you add are kept privately on this phone."
+          />
+        ) : records.length === 0 ? (
+          <Text style={styles.empty}>No records match “{query}”.</Text>
+        ) : null}
       </View>
 
       <Button

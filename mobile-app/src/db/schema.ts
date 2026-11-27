@@ -1,1 +1,80 @@
-// SQLite schema (to be implemented).
+// On-device data model. Each table lists its columns so the storage
+// clients (SQLite on phones, localStorage in the web preview) can share
+// one generic read/write layer. Column names match the JS field names.
+
+export type ColumnType = 'TEXT' | 'INTEGER';
+
+export type TableDef = {
+  name: string;
+  primaryKey: string;
+  columns: Record<string, ColumnType>;
+  /** Default ordering for list queries. */
+  orderBy: { column: string; direction: 'ASC' | 'DESC' };
+};
+
+export const tables = {
+  evidence: {
+    name: 'evidence',
+    primaryKey: 'id',
+    columns: {
+      id: 'TEXT',
+      type: 'TEXT',
+      title: 'TEXT',
+      description: 'TEXT',
+      fingerprint: 'TEXT', // SHA-256 hex, or null if not created
+      status: 'TEXT', // 'secured' | 'draft'
+      createdAt: 'INTEGER', // epoch ms
+    },
+    orderBy: { column: 'createdAt', direction: 'DESC' },
+  },
+  timeline: {
+    name: 'timeline',
+    primaryKey: 'id',
+    columns: {
+      id: 'TEXT',
+      title: 'TEXT',
+      category: 'TEXT', // 'evidence' | 'reports' | 'updates'
+      createdAt: 'INTEGER',
+    },
+    orderBy: { column: 'createdAt', direction: 'DESC' },
+  },
+  cases: {
+    name: 'cases',
+    primaryKey: 'id',
+    columns: {
+      id: 'TEXT',
+      title: 'TEXT',
+      status: 'TEXT', // 'ready' | 'awaiting' | 'resolved'
+      summary: 'TEXT',
+      evidenceIds: 'TEXT', // JSON array of evidence ids
+      createdAt: 'INTEGER',
+    },
+    orderBy: { column: 'createdAt', direction: 'DESC' },
+  },
+  contacts: {
+    name: 'contacts',
+    primaryKey: 'id',
+    columns: {
+      id: 'TEXT',
+      name: 'TEXT',
+      relationship: 'TEXT',
+      prefers: 'TEXT', // 'Call' | 'Message'
+      createdAt: 'INTEGER',
+    },
+    orderBy: { column: 'createdAt', direction: 'ASC' },
+  },
+  /** Ticked items in checklists, e.g. "plan:0" or "privacy:3". */
+  checklist: {
+    name: 'checklist',
+    primaryKey: 'key',
+    columns: {
+      key: 'TEXT',
+      done: 'INTEGER', // 1 = ticked
+    },
+    orderBy: { column: 'key', direction: 'ASC' },
+  },
+} as const satisfies Record<string, TableDef>;
+
+export type TableName = keyof typeof tables;
+
+export type Row = Record<string, string | number | null>;

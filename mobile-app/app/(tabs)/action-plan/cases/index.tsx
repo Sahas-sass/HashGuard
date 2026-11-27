@@ -7,21 +7,31 @@ import { ActionPlanHeader } from '@/components/features/ActionPlanHeader';
 import { RecordCard } from '@/components/features/RecordCard';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { Button } from '@/components/ui/Button';
-import { caseStatusChip, sampleCases } from '@/data/sampleCases';
+import { EmptyState } from '@/components/layout/EmptyState';
+import { caseStatusChip } from '@/data/sampleCases';
+import { useDataStore } from '@/store/useDataStore';
+import { formatDate } from '@/utils/format';
 import { spacing } from '@/theme';
 
 export default function CasesScreen() {
+  const cases = useDataStore((s) => s.cases);
   return (
     <TabScreen>
       <ActionPlanHeader current="cases" />
 
       <View style={styles.list}>
-        {sampleCases.map((c) => (
+        {cases.length === 0 ? (
+          <EmptyState
+            title="No cases yet"
+            body="When you prepare a report, you can keep track of it here."
+          />
+        ) : null}
+        {cases.map((c) => (
           <RecordCard
             key={c.id}
             id={c.id}
             title={c.title}
-            meta={`Created ${c.created}`}
+            meta={`Created ${formatDate(c.createdAt)}`}
             status={caseStatusChip[c.status]}
             linkLabel="View Details"
             onPress={() => router.push(`/action-plan/cases/${c.id}`)}

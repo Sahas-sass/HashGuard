@@ -1,5 +1,4 @@
 // Safety Plan (Figma: "Action 01"). A checklist of calm next steps.
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import CheckPurple from '../../../assets/icons/check-purple.svg';
@@ -8,19 +7,13 @@ import { ActionPlanHeader } from '@/components/features/ActionPlanHeader';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { GradientView } from '@/components/ui/GradientView';
 import { safetySteps } from '@/data/sampleCases';
+import { useDataStore } from '@/store/useDataStore';
 import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
 
 export default function SafetyPlanScreen() {
-  // First two steps start ticked, as in the Figma screen.
-  const [done, setDone] = useState<Set<number>>(() => new Set([0, 1]));
-
-  const toggle = (i: number) =>
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+  // Ticks are saved on the device ("plan:0", "plan:1", …).
+  const checked = useDataStore((s) => s.checked);
+  const toggleChecked = useDataStore((s) => s.toggleChecked);
 
   return (
     <TabScreen>
@@ -36,16 +29,16 @@ export default function SafetyPlanScreen() {
 
       <View style={styles.list}>
         {safetySteps.map((step, i) => {
-          const checked = done.has(i);
+          const isDone = checked.has(`plan:${i}`);
           return (
             <Pressable
               key={step}
-              onPress={() => toggle(i)}
+              onPress={() => toggleChecked(`plan:${i}`)}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked }}
+              accessibilityState={{ checked: isDone }}
               style={({ pressed }) => [styles.item, pressed && styles.pressed]}
             >
-              <View style={[styles.box, checked && styles.boxChecked]}>{checked ? <CheckPurple /> : null}</View>
+              <View style={[styles.box, isDone && styles.boxChecked]}>{isDone ? <CheckPurple /> : null}</View>
               <Text style={styles.itemText}>{step}</Text>
             </Pressable>
           );

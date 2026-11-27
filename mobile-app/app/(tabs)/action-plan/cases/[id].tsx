@@ -7,12 +7,17 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
-import { caseStatusChip, sampleCases } from '@/data/sampleCases';
+import { FilterPills } from '@/components/ui/FilterPills';
+import { caseStatusChip } from '@/data/sampleCases';
+import { useDataStore } from '@/store/useDataStore';
+import type { CaseStatus } from '@/types';
+import { formatDate } from '@/utils/format';
 import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
 
 export default function CaseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const item = sampleCases.find((c) => c.id === id);
+  const item = useDataStore((s) => s.cases.find((c) => c.id === id));
+  const setCaseStatus = useDataStore((s) => s.setCaseStatus);
 
   if (!item) {
     return (
@@ -33,9 +38,17 @@ export default function CaseDetailScreen() {
           <Chip label={item.id} tone="lavender" style={styles.pill} />
           <Chip label={chip.label} tone={chip.tone} style={styles.pill} />
         </View>
-        <Field label="Created" value={item.created} />
+        <Field label="Created" value={formatDate(item.createdAt)} />
         <Field label="Summary" value={item.summary} />
-        <Field label="Linked evidence" value={item.evidenceIds.join(', ')} />
+        <Field label="Linked evidence" value={item.evidenceIds.join(', ') || 'None'} />
+        <Text style={styles.label}>Your status (only you can change this)</Text>
+        <View style={styles.statusRow}>
+          <FilterPills
+            options={(Object.keys(caseStatusChip) as CaseStatus[]).map((v) => ({ value: v, label: caseStatusChip[v].label }))}
+            value={item.status}
+            onChange={(v) => setCaseStatus(item.id, v)}
+          />
+        </View>
       </Card>
 
       <Button
@@ -65,5 +78,6 @@ const styles = StyleSheet.create({
   field: { marginTop: spacing.md },
   label: { ...textStyle('caption'), color: colors.textSecondary },
   value: { fontFamily: fontFamilyFor('en', 'regular'), fontSize: 16, lineHeight: 23, color: colors.text, marginTop: 2 },
+  statusRow: { marginTop: spacing.sm },
   cta: { marginTop: spacing.xl },
 });

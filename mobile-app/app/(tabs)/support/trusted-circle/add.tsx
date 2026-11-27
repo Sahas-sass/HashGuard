@@ -1,5 +1,5 @@
 // Add a trusted contact. Not in Figma; uses the Add Evidence form styling.
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -8,8 +8,8 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { Button } from '@/components/ui/Button';
 import { FilterPills } from '@/components/ui/FilterPills';
 import { Input } from '@/components/ui/Input';
-import type { ContactPreference } from '@/data/sampleContacts';
-import { useContactsStore } from '@/store/useContactsStore';
+import { useDataStore } from '@/store/useDataStore';
+import type { ContactPreference } from '@/types';
 import { colors, spacing, textStyle } from '@/theme';
 
 const preferences = [
@@ -18,21 +18,27 @@ const preferences = [
 ] as const;
 
 export default function AddContactScreen() {
-  const add = useContactsStore((s) => s.add);
-  const [name, setName] = useState('');
-  const [relationship, setRelationship] = useState('');
-  const [prefers, setPrefers] = useState<ContactPreference>('Message');
+  // /support/trusted-circle/add?id=… edits an existing contact.
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const existing = useDataStore((s) => s.contacts.find((c) => c.id === id));
+  const addContact = useDataStore((s) => s.addContact);
+  const updateContact = useDataStore((s) => s.updateContact);
+  const [name, setName] = useState(existing?.name ?? '');
+  const [relationship, setRelationship] = useState(existing?.relationship ?? '');
+  const [prefers, setPrefers] = useState<ContactPreference>(existing?.prefers ?? 'Message');
 
   const canSave = name.trim().length > 0 && relationship.trim().length > 0;
 
-  const save = () => {
-    add({ name: name.trim(), relationship: relationship.trim(), prefers });
+  const save = async () => {
+    const fields = { name: name.trim(), relationship: relationship.trim(), prefers };
+    if (existing) await updateContact({ ...existing, ...fields });
+    else await addContact(fields);
     router.back();
   };
 
   return (
     <TabScreen>
-      <ScreenHeader title="Add contact" subtitle="Someone you feel safe with" onBack />
+      <ScreenHeader title={existing ? 'Edit contact' : 'Add contact'} subtitle="Someone you feel safe with" onBack />
 
       <Input label="Name" value={name} onChangeText={setName} placeholder="Their name" style={styles.field} />
       <Input

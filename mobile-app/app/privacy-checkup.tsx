@@ -1,12 +1,12 @@
 // Privacy Check-up. Not in Figma; uses the Safety Plan checklist styling.
 // Everyday privacy habits to review, with a short tip for each.
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import CheckPurple from '../assets/icons/check-purple.svg';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { ScrollScreen } from '@/components/layout/ScrollScreen';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { useDataStore } from '@/store/useDataStore';
 import { colors, radius, spacing, textStyle } from '@/theme';
 
 const items = [
@@ -18,21 +18,16 @@ const items = [
 ] as const;
 
 export default function PrivacyCheckupScreen() {
-  const [done, setDone] = useState<Set<number>>(() => new Set());
-
-  const toggle = (i: number) =>
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(i)) next.delete(i);
-      else next.add(i);
-      return next;
-    });
+  // Ticks are saved on the device ("privacy:0", "privacy:1", …).
+  const checked = useDataStore((s) => s.checked);
+  const toggleChecked = useDataStore((s) => s.toggleChecked);
+  const doneCount = items.filter((_, i) => checked.has(`privacy:${i}`)).length;
 
   return (
     <ScrollScreen>
-      <ScreenHeader title="Privacy Check-up" subtitle={`${done.size} of ${items.length} reviewed`} onBack />
+      <ScreenHeader title="Privacy Check-up" subtitle={`${doneCount} of ${items.length} reviewed`} onBack />
       <View style={styles.progress}>
-        <ProgressBar progress={done.size / items.length} label={`${done.size} of ${items.length} reviewed`} />
+        <ProgressBar progress={doneCount / items.length} label={`${doneCount} of ${items.length} reviewed`} />
       </View>
 
       <Text style={styles.intro}>
@@ -41,16 +36,16 @@ export default function PrivacyCheckupScreen() {
 
       <View style={styles.list}>
         {items.map((item, i) => {
-          const checked = done.has(i);
+          const isDone = checked.has(`privacy:${i}`);
           return (
             <Pressable
               key={item.title}
-              onPress={() => toggle(i)}
+              onPress={() => toggleChecked(`privacy:${i}`)}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked }}
+              accessibilityState={{ checked: isDone }}
               style={({ pressed }) => [styles.item, pressed && styles.pressed]}
             >
-              <View style={[styles.box, checked && styles.boxChecked]}>{checked ? <CheckPurple /> : null}</View>
+              <View style={[styles.box, isDone && styles.boxChecked]}>{isDone ? <CheckPurple /> : null}</View>
               <View style={styles.text}>
                 <Text style={styles.title}>{item.title}</Text>
                 <Text style={styles.tip}>{item.tip}</Text>
@@ -60,7 +55,7 @@ export default function PrivacyCheckupScreen() {
         })}
       </View>
 
-      {done.size === items.length ? (
+      {doneCount === items.length ? (
         <View style={styles.done} accessibilityLiveRegion="polite">
           <Text style={styles.doneText}>Well done. Your check-up is complete.</Text>
         </View>

@@ -17,6 +17,7 @@ import GearIcon from '../../../assets/icons/tile-gear.svg';
 import LockIcon from '../../../assets/icons/tile-lock.svg';
 import ShieldCheckIcon from '../../../assets/icons/tile-shield-check.svg';
 import SparklesIcon from '../../../assets/icons/tile-sparkles.svg';
+import { EmptyState } from '@/components/layout/EmptyState';
 import { SectionTitle } from '@/components/layout/ScreenHeader';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { BrandMark } from '@/components/ui/BrandMark';
@@ -26,6 +27,9 @@ import { Chip, type ChipTone } from '@/components/ui/Chip';
 import { GradientView } from '@/components/ui/GradientView';
 import { IconTile } from '@/components/ui/IconTile';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
+import { useDataStore } from '@/store/useDataStore';
+import type { TimelineCategory } from '@/types';
+import { formatWhen } from '@/utils/format';
 import { cardGap, colors, fontFamilyFor, gradients, radius, shadows, spacing, textStyle } from '@/theme';
 
 type Action = { title: string; description: string; icon: FC<SvgProps>; href: Href };
@@ -57,14 +61,16 @@ const actions: Action[] = [
   },
 ];
 
-type Activity = { title: string; meta: string; icon: FC<SvgProps>; status: string; tone: ChipTone };
-
-const recentActivity: Activity[] = [
-  { title: 'Evidence record created', meta: 'Today · On device', icon: EvidencePlusIcon, status: 'Secured', tone: 'brand' },
-  { title: 'Privacy guidance reviewed', meta: 'Yesterday', icon: ShieldCheckIcon, status: 'Complete', tone: 'success' },
-];
+const activityStyle: Record<TimelineCategory, { icon: FC<SvgProps>; status: string; tone: ChipTone }> = {
+  evidence: { icon: EvidencePlusIcon, status: 'Secured', tone: 'brand' },
+  reports: { icon: ShieldCheckIcon, status: 'Ready', tone: 'success' },
+  updates: { icon: ShieldCheckIcon, status: 'Updated', tone: 'lavender' },
+};
 
 export default function HomeScreen() {
+  const timeline = useDataStore((s) => s.timeline);
+  const recent = timeline.slice(0, 2);
+
   return (
     <TabScreen>
       {/* Header */}
@@ -129,18 +135,25 @@ export default function HomeScreen() {
 
       {/* Recent activity */}
       <SectionTitle title="Recent Activity" actionLabel="View all" onAction={() => router.push('/evidence/timeline')} />
-      <ListGroup>
-        {recentActivity.map(({ title, meta, icon: Icon, status, tone }) => (
-          <ListRow
-            key={title}
-            title={title}
-            subtitle={meta}
-            icon={<Icon />}
-            iconTone="pink"
-            right={<Chip label={status} tone={tone} />}
-          />
-        ))}
-      </ListGroup>
+      {recent.length === 0 ? (
+        <EmptyState title="No activity yet" body="Records you create and reports you prepare will show here." />
+      ) : (
+        <ListGroup>
+          {recent.map((e) => {
+            const { icon: Icon, status, tone } = activityStyle[e.category];
+            return (
+              <ListRow
+                key={e.id}
+                title={e.title}
+                subtitle={`${formatWhen(e.createdAt)} · On device`}
+                icon={<Icon />}
+                iconTone="pink"
+                right={<Chip label={status} tone={tone} />}
+              />
+            );
+          })}
+        </ListGroup>
+      )}
 
       {/* Support call-out */}
       <Pressable

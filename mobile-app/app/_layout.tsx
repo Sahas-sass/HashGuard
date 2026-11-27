@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { useAuthStore } from '@/store/useAuthStore';
+import { useDataStore } from '@/store/useDataStore';
 import { colors } from '@/theme';
 import { appFonts } from '@/theme/fonts';
 
@@ -27,10 +28,17 @@ export default function RootLayout() {
   const segments = useSegments();
   const navReady = Boolean(useRootNavigationState()?.key);
   const leftAt = useRef<number | null>(null);
+  const dataLoaded = useDataStore((s) => s.loaded);
+  const loadData = useDataStore((s) => s.load);
 
   useEffect(() => {
     init();
   }, [init]);
+
+  // Read the on-device data only after the PIN check has passed.
+  useEffect(() => {
+    if (status === 'unlocked' && !dataLoaded) loadData();
+  }, [status, dataLoaded, loadData]);
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync();

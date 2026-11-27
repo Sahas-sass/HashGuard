@@ -7,12 +7,14 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
-import { sampleEvidence, statusChip } from '@/data/sampleEvidence';
+import { evidenceTypeLabel, statusChip } from '@/data/sampleEvidence';
+import { useDataStore } from '@/store/useDataStore';
+import { formatDate } from '@/utils/format';
 import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
 
 export default function EvidenceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const record = sampleEvidence.find((r) => r.id === id);
+  const record = useDataStore((s) => s.evidence.find((r) => r.id === id));
 
   if (!record) {
     return (
@@ -34,9 +36,10 @@ export default function EvidenceDetailScreen() {
           <Chip label={record.id} tone="lavender" style={styles.pill} />
           <Chip label={chip.label} tone={chip.tone} style={styles.pill} />
         </View>
-        <Field label="Recorded" value={record.date} />
+        <Field label="Record type" value={evidenceTypeLabel(record.type)} />
+        <Field label="Recorded" value={formatDate(record.createdAt)} />
         <Field label="Description" value={record.description} />
-        <Field label="Fingerprint" value={record.fingerprint} />
+        <Field label="SHA-256 fingerprint" value={record.fingerprint ?? 'Not created'} />
         <Field label="Stored" value="On this device only" />
       </Card>
 

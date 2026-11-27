@@ -1,7 +1,7 @@
 // Report pack preview. Not in Figma; uses the Action Plan styling.
 // Prepares text the person can copy into a report. Nothing is sent.
 import * as Clipboard from 'expo-clipboard';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
@@ -9,11 +9,15 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Toast } from '@/components/ui/Toast';
-import { sampleEvidence } from '@/data/sampleEvidence';
+import { useDataStore } from '@/store/useDataStore';
+import type { EvidenceRecord } from '@/types';
+import { formatDate } from '@/utils/format';
 import { colors, radius, spacing, textStyle } from '@/theme';
 
-function buildReport(): string {
-  const lines = sampleEvidence.map((r) => `• ${r.id} — ${r.title} (${r.date}): ${r.description}`);
+function buildReport(evidence: EvidenceRecord[]): string {
+  const lines = evidence.length
+    ? evidence.map((r) => `• ${r.id} — ${r.title} (${formatDate(r.createdAt)}): ${r.description}`)
+    : ['• (No records saved yet)'];
   return [
     'Summary of concern',
     'I am reporting repeated unwanted online contact.',
@@ -28,11 +32,25 @@ function buildReport(): string {
 export default function ComplaintPackScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const hideToast = useCallback(() => setToast(null), []);
-  const report = buildReport();
+  const evidence = useDataStore((s) => s.evidence);
+  const addCase = useDataStore((s) => s.addCase);
+  const saved = useRef(false);
+  const report = buildReport(evidence);
 
   const copy = async () => {
     await Clipboard.setStringAsync(report);
-    setToast('Report text copied');
+    // The first copy on this visit is saved as a case to track in Cases.
+    if (!saved.current) {
+      saved.current = true;
+      await addCase({
+        title: 'Platform report',
+        summary: 'Report text prepared and copied for sharing.',
+        evidenceIds: evidence.map((r) => r.id),
+      });
+      setToast('Report text copied and saved to Cases');
+    } else {
+      setToast('Report text copied');
+    }
   };
 
   return (

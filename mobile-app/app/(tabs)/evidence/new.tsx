@@ -16,7 +16,9 @@ import { GradientView } from '@/components/ui/GradientView';
 import { Input } from '@/components/ui/Input';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Toast } from '@/components/ui/Toast';
-import { evidenceTypes, type EvidenceType } from '@/data/sampleEvidence';
+import { evidenceTypeLabel, evidenceTypes } from '@/data/sampleEvidence';
+import { useDataStore } from '@/store/useDataStore';
+import type { EvidenceType } from '@/types';
 import { colors, fontFamilyFor, radius, screenPadding, spacing, textStyle } from '@/theme';
 
 const TOTAL_STEPS = 5;
@@ -24,6 +26,8 @@ const TOTAL_STEPS = 5;
 export default function AddEvidenceScreen() {
   const [step, setStep] = useState(1);
   const [type, setType] = useState<EvidenceType>('message');
+  const addEvidence = useDataStore((s) => s.addEvidence);
+  const [saving, setSaving] = useState(false);
   const [description, setDescription] = useState('');
   const [fingerprint, setFingerprint] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -37,7 +41,15 @@ export default function AddEvidenceScreen() {
       return;
     }
     if (step === TOTAL_STEPS) {
-      router.replace('/evidence');
+      if (saving) return;
+      setSaving(true);
+      try {
+        const record = await addEvidence({ type, title: evidenceTypeLabel(type), description: description.trim(), fingerprint });
+        router.replace(`/evidence/${record.id}`);
+      } catch {
+        setSaving(false);
+        setToast('Could not save. Please try again.');
+      }
       return;
     }
     setStep(step + 1);
