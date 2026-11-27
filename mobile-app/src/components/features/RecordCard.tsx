@@ -1,10 +1,12 @@
 // RecordCard: card with an ID badge, status badge, title, meta line and a
 // "View details" link. Used for evidence records and cases.
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import ArrowRightSm from '../../../assets/icons/arrow-right-purple-sm.svg';
 import { Card } from '@/components/ui/Card';
 import { Chip, type ChipTone } from '@/components/ui/Chip';
+import { isSample } from '@/data/demo';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 type RecordCardProps = {
@@ -17,10 +19,14 @@ type RecordCardProps = {
 };
 
 export function RecordCard({ id, title, meta, status, onPress, linkLabel = 'View details' }: RecordCardProps) {
+  const { t } = useTranslation();
   return (
     <Card rounded={radius.list} style={styles.card}>
       <View style={styles.top}>
-        <Chip label={id} tone="lavender" style={styles.pill} />
+        <View style={styles.ids}>
+          <Chip label={id} tone="lavender" style={styles.pill} />
+          {isSample(id) ? <Chip label={t('common.sample')} tone="neutral" style={styles.pill} /> : null}
+        </View>
         <Chip label={status.label} tone={status.tone} style={styles.pill} />
       </View>
       <Text style={styles.title}>{title}</Text>
@@ -42,6 +48,7 @@ export function RecordCard({ id, title, meta, status, onPress, linkLabel = 'View
 const styles = StyleSheet.create({
   card: { padding: spacing.lg },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  ids: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, flexShrink: 1 },
   pill: { borderRadius: radius.pill },
   title: {
     fontFamily: font('regular'),

@@ -11,7 +11,7 @@ import QuickExitIcon from '../assets/icons/lock-quick-exit.svg';
 import ShieldIcon from '../assets/icons/lock-shield.svg';
 import { Screen } from '@/components/layout/Screen';
 import { BrandMark } from '@/components/ui/BrandMark';
-import { PinPad, PIN_LENGTH } from '@/components/features/PinPad';
+import { PinPad } from '@/components/features/PinPad';
 import { GradientView } from '@/components/ui/GradientView';
 import { getAttempts } from '@/services/auth';
 import { quickExit } from '@/hooks/useQuickExit';
@@ -26,6 +26,7 @@ function formatWait(ms: number) {
 export default function LockScreen() {
   const status = useAuthStore((s) => s.status);
   const { t } = useTranslation();
+  const pinLength = useAuthStore((s) => s.pinLength);
   const verify = useAuthStore((s) => s.verify);
   const unlockWithBiometrics = useAuthStore((s) => s.unlockWithBiometrics);
   const canUseBiometrics = useAuthStore((s) => s.prefs.biometrics && s.biometricsAvailable);
@@ -64,7 +65,7 @@ export default function LockScreen() {
   }, [status, canUseBiometrics, unlockWithBiometrics]);
 
   useEffect(() => {
-    if (pin.length !== PIN_LENGTH) return;
+    if (pin.length !== pinLength) return;
     let cancelled = false;
     verify(pin).then((result) => {
       if (cancelled || result.ok) return;
@@ -80,7 +81,7 @@ export default function LockScreen() {
     return () => {
       cancelled = true;
     };
-  }, [pin, verify, t]);
+  }, [pin, pinLength, verify, t]);
 
   return (
     <Screen background="lock" style={styles.screen}>
@@ -114,9 +115,10 @@ export default function LockScreen() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t('lock.prompt')}</Text>
+        <Text style={styles.cardTitle}>{t('lock.prompt', { count: pinLength })}</Text>
 
         <PinPad
+          length={pinLength}
           value={pin}
           onChange={(v) => {
             setMessage(null);

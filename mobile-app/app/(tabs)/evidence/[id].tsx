@@ -10,6 +10,8 @@ import { Chip } from '@/components/ui/Chip';
 import { evidenceTypeLabel, statusChip } from '@/data/sampleEvidence';
 import { useDataStore } from '@/store/useDataStore';
 import { formatDate } from '@/utils/format';
+import { isSample } from '@/data/demo';
+import i18n from '@/i18n';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function EvidenceDetailScreen() {
@@ -34,6 +36,7 @@ export default function EvidenceDetailScreen() {
       <Card rounded={radius.list} style={styles.card}>
         <View style={styles.chips}>
           <Chip label={record.id} tone="lavender" style={styles.pill} />
+          {isSample(record.id) ? <Chip label={i18n.t('common.sample')} tone="neutral" style={styles.pill} /> : null}
           <Chip label={chip.label} tone={chip.tone} style={styles.pill} />
         </View>
         <Field label="Record type" value={evidenceTypeLabel(record.type)} />

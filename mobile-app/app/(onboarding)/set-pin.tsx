@@ -1,4 +1,4 @@
-// Set or change the 4-digit PIN. Not in Figma; reuses the lock-screen keypad.
+// Set or change the PIN (4 digits, or 6 if chosen). Not in Figma; reuses the lock-screen keypad.
 //   /set-pin               -> onboarding: create a PIN (or skip)
 //   /set-pin?mode=change   -> from Settings: current PIN, then new PIN twice
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { PinPad, PIN_LENGTH } from '@/components/features/PinPad';
+import { PinPad } from '@/components/features/PinPad';
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
 import { ScrollScreen } from '@/components/layout/ScrollScreen';
 import { Button } from '@/components/ui/Button';
@@ -26,6 +26,7 @@ export default function SetPinScreen() {
   const changing = mode === 'change';
   const { t } = useTranslation();
   const hasPin = useAuthStore((s) => s.hasPin);
+  const savedLength = useAuthStore((s) => s.pinLength);
   const verify = useAuthStore((s) => s.verify);
   const createPin = useAuthStore((s) => s.createPin);
   const skipPin = useAuthStore((s) => s.skipPin);
@@ -35,11 +36,14 @@ export default function SetPinScreen() {
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [newLength, setNewLength] = useState<4 | 6>(4);
+  // The current PIN keeps its saved length; a new PIN uses the chosen one.
+  const length = step === 'current' ? savedLength : newLength;
   // Ref so saving does not re-run (and cancel) the effect below.
   const saving = useRef(false);
 
   useEffect(() => {
-    if (pin.length !== PIN_LENGTH || saving.current) return;
+    if (pin.length !== length || saving.current) return;
     let cancelled = false;
     const entered = pin;
 
@@ -86,7 +90,7 @@ export default function SetPinScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [pin, step, first, changing, verify, createPin, t]);
+  }, [pin, length, step, first, changing, verify, createPin, t]);
 
   const skip = async () => {
     await skipPin();
@@ -102,8 +106,9 @@ export default function SetPinScreen() {
       />
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t(copy[step].prompt)}</Text>
+        <Text style={styles.cardTitle}>{t(copy[step].prompt, { count: length })}</Text>
         <PinPad
+          length={length}
           value={pin}
           onChange={(v) => {
             setError(null);
@@ -115,6 +120,17 @@ export default function SetPinScreen() {
           <Text style={styles.error} accessibilityRole="alert">
             {error}
           </Text>
+        ) : null}
+        {step === 'new' ? (
+          <Button
+            variant="ghost"
+            label={newLength === 4 ? t('setPin.use6') : t('setPin.use4')}
+            onPress={() => {
+              setPin('');
+              setNewLength(newLength === 4 ? 6 : 4);
+            }}
+            style={styles.lengthToggle}
+          />
         ) : null}
       </View>
 
@@ -146,4 +162,5 @@ const styles = StyleSheet.create({
   error: { ...textStyle('caption'), fontSize: 13, color: colors.danger, marginTop: spacing.md, textAlign: 'center' },
   note: { ...textStyle('caption'), color: colors.textSecondary, textAlign: 'center', marginTop: spacing.lg },
   skip: { alignSelf: 'center', marginTop: spacing.sm },
+  lengthToggle: { marginTop: spacing.sm },
 });

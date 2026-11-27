@@ -22,8 +22,9 @@ import { loadDemoData } from '@/data/demo';
 import { quickExit } from '@/hooks/useQuickExit';
 import { appLanguage, languageNames } from '@/i18n/language';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useProfileStore } from '@/store/useProfileStore';
 import { useDataStore } from '@/store/useDataStore';
-import { confirm } from '@/utils/confirm';
+import { confirm, notice } from '@/utils/confirm';
 import { colors, spacing, textStyle } from '@/theme';
 
 export default function SettingsScreen() {
@@ -38,6 +39,8 @@ export default function SettingsScreen() {
   const loadData = useDataStore((s) => s.load);
   const wipe = useDataStore((s) => s.wipe);
   const resetAll = useAuthStore((s) => s.resetAll);
+  const nickname = useProfileStore((s) => s.nickname);
+  const clearProfile = useProfileStore((s) => s.clear);
 
   const loadDemo = async () => {
     const ok = await confirm({
@@ -59,6 +62,7 @@ export default function SettingsScreen() {
     });
     if (!ok) return;
     await wipe();
+    await clearProfile();
     await resetAll();
     router.replace('/welcome');
   };
@@ -76,7 +80,13 @@ export default function SettingsScreen() {
 
       <GroupLabel>{t('settings.groupAccount')}</GroupLabel>
       <ListGroup>
-        <ListRow title={t('settings.profile')} subtitle={t('settings.profileSub')} icon={<ProfileIcon />} right={<RowArrow />} onPress={() => {}} />
+        <ListRow
+          title={t('settings.profile')}
+          subtitle={nickname || t('settings.profileSub')}
+          icon={<ProfileIcon />}
+          right={<RowArrow />}
+          onPress={() => router.push('/profile')}
+        />
         <ListRow
           title={hasPin ? t('settings.changePin') : t('settings.setPin')}
           subtitle={hasPin ? t('settings.changePinSub') : t('settings.setPinSub')}
@@ -145,18 +155,30 @@ export default function SettingsScreen() {
           right={<RowArrow />}
           onPress={() => router.push({ pathname: '/language', params: { from: 'settings' } })}
         />
-        <ListRow title={t('settings.textSize')} subtitle={t('settings.textSizeSub')} icon={<TextSizeIcon />} right={<RowArrow />} onPress={() => {}} />
+        <ListRow
+          title={t('settings.textSize')}
+          subtitle={t('settings.textSizeSub')}
+          icon={<TextSizeIcon />}
+          right={<RowArrow />}
+          onPress={() => notice(t('settings.textSize'), t('settings.textSizeBody'))}
+        />
       </ListGroup>
 
       <GroupLabel>{t('settings.groupPreferences')}</GroupLabel>
       <ListGroup>
-        <ListRow title={t('settings.theme')} subtitle={t('settings.themeSub')} icon={<ThemeIcon />} right={<RowArrow />} onPress={() => {}} />
+        <ListRow
+          title={t('settings.theme')}
+          subtitle={t('settings.themeSub')}
+          icon={<ThemeIcon />}
+          right={<RowArrow />}
+          onPress={() => notice(t('settings.theme'), t('settings.themeBody'))}
+        />
         <ListRow
           title={t('settings.about')}
           subtitle={t('settings.aboutSub')}
           icon={<AboutIcon />}
           right={<RowArrow />}
-          onPress={() => {}}
+          onPress={() => router.push('/about')}
         />
       </ListGroup>
 

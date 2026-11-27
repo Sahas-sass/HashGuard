@@ -12,6 +12,8 @@ export type AuthStatus = 'loading' | 'setup' | 'locked' | 'unlocked';
 type AuthState = {
   status: AuthStatus;
   hasPin: boolean;
+  /** Digits in the saved PIN (4 or 6). */
+  pinLength: auth.PinLength;
   prefs: auth.AuthPrefs;
   biometricsAvailable: boolean;
 
@@ -41,18 +43,24 @@ export const useAuthStore = create<AuthState>((set, get) => {
   return {
     status: 'loading',
     hasPin: false,
+    pinLength: auth.DEFAULT_PIN_LENGTH,
     prefs: auth.defaultPrefs,
     biometricsAvailable: false,
 
     init: async () => {
-      const [prefs, hasPin, bio] = await Promise.all([auth.getPrefs(), auth.hasPin(), auth.biometricsAvailable()]);
+      const [prefs, hasPin, pinLength, bio] = await Promise.all([
+        auth.getPrefs(),
+        auth.hasPin(),
+        auth.getPinLength(),
+        auth.biometricsAvailable(),
+      ]);
       const status: AuthStatus = !prefs.onboarded ? 'setup' : hasPin && prefs.appLock ? 'locked' : 'unlocked';
-      set({ prefs, hasPin, biometricsAvailable: bio, status });
+      set({ prefs, hasPin, pinLength, biometricsAvailable: bio, status });
     },
 
     createPin: async (pin) => {
       await auth.savePin(pin);
-      set({ hasPin: true, status: 'unlocked' });
+      set({ hasPin: true, pinLength: pin.length as auth.PinLength, status: 'unlocked' });
       await savePrefs({ onboarded: true, appLock: true });
     },
 
@@ -93,7 +101,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       await auth.removePin();
       const prefs = auth.defaultPrefs;
       await auth.savePrefs(prefs);
-      set({ hasPin: false, prefs, status: 'setup' });
+      set({ hasPin: false, pinLength: auth.DEFAULT_PIN_LENGTH, prefs, status: 'setup' });
     },
   };
 });

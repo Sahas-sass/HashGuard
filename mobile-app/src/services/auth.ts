@@ -11,7 +11,10 @@ import { Platform } from 'react-native';
 
 import { getJSON, removeItem, setJSON } from './secureStorage';
 
-export const PIN_LENGTH = 4;
+/** Allowed PIN lengths. 4 is the default; 6 is offered as a stronger option. */
+export const PIN_LENGTHS = [4, 6] as const;
+export type PinLength = (typeof PIN_LENGTHS)[number];
+export const DEFAULT_PIN_LENGTH: PinLength = 4;
 const PIN_KEY = 'hg.pin.v1';
 const ATTEMPTS_KEY = 'hg.pin.attempts.v1';
 const PREFS_KEY = 'hg.auth.prefs.v1';
@@ -20,7 +23,7 @@ const PREFS_KEY = 'hg.auth.prefs.v1';
 export const MAX_ATTEMPTS = 5;
 const BASE_LOCKOUT_MS = 30_000;
 
-type StoredPin = { salt: string; hash: string };
+type StoredPin = { salt: string; hash: string; length?: PinLength };
 type Attempts = { failed: number; lockoutUntil: number; rounds: number };
 
 export type AuthPrefs = {
@@ -53,7 +56,7 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export function isValidPin(pin: string): boolean {
-  return new RegExp(`^\\d{${PIN_LENGTH}}$`).test(pin);
+  return /^\d+$/.test(pin) && (PIN_LENGTHS as readonly number[]).includes(pin.length);
 }
 
 /* ---------- PIN ---------- */
@@ -62,10 +65,15 @@ export async function hasPin(): Promise<boolean> {
   return (await getJSON<StoredPin>(PIN_KEY)) !== null;
 }
 
+/** Length of the saved PIN, so the keypad shows the right number of dots. */
+export async function getPinLength(): Promise<PinLength> {
+  return (await getJSON<StoredPin>(PIN_KEY))?.length ?? DEFAULT_PIN_LENGTH;
+}
+
 export async function savePin(pin: string): Promise<void> {
-  if (!isValidPin(pin)) throw new Error('PIN must be 4 digits');
+  if (!isValidPin(pin)) throw new Error('PIN must be 4 or 6 digits');
   const salt = toHex(Crypto.getRandomBytes(16));
-  await setJSON(PIN_KEY, { salt, hash: await hashPin(pin, salt) } satisfies StoredPin);
+  await setJSON(PIN_KEY, { salt, hash: await hashPin(pin, salt), length: pin.length as PinLength } satisfies StoredPin);
   await resetAttempts();
 }
 

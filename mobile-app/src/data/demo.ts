@@ -5,6 +5,13 @@ import type { Row } from '@/db/schema';
 
 const DAY = 86_400_000;
 
+/** IDs of the fictional demo records, so screens can label them "Sample data". */
+const SAMPLE_IDS = new Set(['HG-EV-1032', 'HG-EV-1028', 'HG-CS-204', 'HG-CS-198', 'demo_c1', 'demo_c2']);
+
+export function isSample(id: string): boolean {
+  return SAMPLE_IDS.has(id);
+}
+
 export async function loadDemoData(now = Date.now()): Promise<void> {
   const evidence: Row[] = [
     {

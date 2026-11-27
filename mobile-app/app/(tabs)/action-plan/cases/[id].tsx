@@ -12,6 +12,8 @@ import { caseStatusChip } from '@/data/sampleCases';
 import { useDataStore } from '@/store/useDataStore';
 import type { CaseStatus } from '@/types';
 import { formatDate } from '@/utils/format';
+import { isSample } from '@/data/demo';
+import i18n from '@/i18n';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function CaseDetailScreen() {
@@ -36,6 +38,7 @@ export default function CaseDetailScreen() {
       <Card rounded={radius.list} style={styles.card}>
         <View style={styles.chips}>
           <Chip label={item.id} tone="lavender" style={styles.pill} />
+          {isSample(item.id) ? <Chip label={i18n.t('common.sample')} tone="neutral" style={styles.pill} /> : null}
           <Chip label={chip.label} tone={chip.tone} style={styles.pill} />
         </View>
         <Field label="Created" value={formatDate(item.createdAt)} />

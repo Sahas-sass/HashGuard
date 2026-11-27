@@ -29,6 +29,7 @@ import { GradientView } from '@/components/ui/GradientView';
 import { IconTile } from '@/components/ui/IconTile';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { useDataStore } from '@/store/useDataStore';
+import { useProfileStore } from '@/store/useProfileStore';
 import type { TimelineCategory } from '@/types';
 import { formatWhen } from '@/utils/format';
 import { cardGap, colors, font, gradients, radius, shadows, spacing, textStyle } from '@/theme';
@@ -70,6 +71,7 @@ const activityStyle: Record<TimelineCategory, { icon: FC<SvgProps>; status: stri
 
 export default function HomeScreen() {
   const { t } = useTranslation();
+  const nickname = useProfileStore((s) => s.nickname);
   const timeline = useDataStore((s) => s.timeline);
   const recent = timeline.slice(0, 2);
 
@@ -83,14 +85,14 @@ export default function HomeScreen() {
             <BellIcon />
             <View style={styles.badgeDot} />
           </CircleButton>
-          <CircleButton label={t('home.profile')} onPress={() => router.push('/settings')}>
+          <CircleButton label={t('home.profile')} onPress={() => router.push('/profile')}>
             <ProfileIcon />
           </CircleButton>
         </View>
       </View>
 
       <Text style={styles.greeting} accessibilityRole="header">
-        {t('home.greeting')}
+        {nickname ? t('home.greetingName', { name: nickname }) : t('home.greeting')}
       </Text>
       <Text style={styles.greetingSub}>{t('home.greetingSub')}</Text>
 

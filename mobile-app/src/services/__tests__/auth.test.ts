@@ -41,9 +41,19 @@ describe('PIN storage', () => {
     expect(await auth.hasPin()).toBe(true);
   });
 
-  it('rejects PINs that are not exactly 4 digits', async () => {
+  it('rejects PINs that are not 4 or 6 digits', async () => {
     await expect(auth.savePin('123')).rejects.toThrow();
     await expect(auth.savePin('12a4')).rejects.toThrow();
+    await expect(auth.savePin('12345')).rejects.toThrow();
+    await expect(auth.savePin('1234567')).rejects.toThrow();
+  });
+
+  it('supports a 6-digit PIN and remembers its length', async () => {
+    expect(await auth.getPinLength()).toBe(4);
+    await auth.savePin('258036');
+    expect(await auth.getPinLength()).toBe(6);
+    expect(await auth.verifyPin('258036')).toEqual({ ok: true });
+    expect((await auth.verifyPin('2580')).ok).toBe(false);
   });
 
   it('uses a fresh salt each time, so the same PIN hashes differently', async () => {

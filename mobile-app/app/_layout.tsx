@@ -11,6 +11,7 @@ import { useQuickExit } from '@/hooks/useQuickExit';
 import '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDataStore } from '@/store/useDataStore';
+import { useProfileStore } from '@/store/useProfileStore';
 import { colors } from '@/theme';
 import { appFonts } from '@/theme/fonts';
 
@@ -40,7 +41,10 @@ export default function RootLayout() {
 
   // Read the on-device data only after the PIN check has passed.
   useEffect(() => {
-    if (status === 'unlocked' && !dataLoaded) loadData();
+    if (status === 'unlocked' && !dataLoaded) {
+      loadData();
+      useProfileStore.getState().load();
+    }
   }, [status, dataLoaded, loadData]);
 
   useEffect(() => {
