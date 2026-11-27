@@ -129,9 +129,9 @@
 }
 
 .btn--primary {
-  background: var(--cta-gradient);
+  background: var(--primary);
   color: var(--primary-on);
-  box-shadow: var(--shadow-cta);
+  box-shadow: 0 6px 14px rgba(112, 84, 200, 0.18);
 }
 
 .btn--primary:hover {
@@ -159,6 +159,9 @@
 }
 
 .text-link {
+  padding: 0;
+  border: 0;
+  background: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
