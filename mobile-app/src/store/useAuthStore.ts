@@ -26,6 +26,7 @@ type AuthState = {
   lock: () => void;
   setAppLock: (on: boolean) => Promise<void>;
   setBiometrics: (on: boolean) => Promise<void>;
+  setQuickExit: (on: boolean) => Promise<void>;
   /** Removes the PIN and preferences; the app returns to first-run setup. */
   resetAll: () => Promise<void>;
 };
@@ -40,7 +41,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
   return {
     status: 'loading',
     hasPin: false,
-    prefs: { onboarded: false, appLock: true, biometrics: false },
+    prefs: auth.defaultPrefs,
     biometricsAvailable: false,
 
     init: async () => {
@@ -81,6 +82,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     setAppLock: (on) => savePrefs({ appLock: on }),
 
+    setQuickExit: (on) => savePrefs({ quickExit: on }),
+
     setBiometrics: async (on) => {
       if (on && !(await auth.biometricsAvailable())) return;
       await savePrefs({ biometrics: on });
@@ -88,7 +91,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     resetAll: async () => {
       await auth.removePin();
-      const prefs = { onboarded: false, appLock: true, biometrics: false };
+      const prefs = auth.defaultPrefs;
       await auth.savePrefs(prefs);
       set({ hasPin: false, prefs, status: 'setup' });
     },

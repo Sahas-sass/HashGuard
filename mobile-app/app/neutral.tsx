@@ -7,7 +7,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '@/store/useAuthStore';
-import { font } from '@/theme';
+import { fontFamilyFor } from '@/theme';
+
+const font = (w: 'regular' | 'bold') => fontFamilyFor('en', w);
 
 const initialItems = ['Milk', 'Bread', 'Rice', 'Bananas', 'Tea', 'Notebook for school'];
 

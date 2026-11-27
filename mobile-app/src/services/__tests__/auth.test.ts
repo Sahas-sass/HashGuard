@@ -96,11 +96,11 @@ describe('verifyPin', () => {
 
 describe('preferences', () => {
   it('defaults to not onboarded with app lock on and biometrics off', async () => {
-    expect(await auth.getPrefs()).toEqual({ onboarded: false, appLock: true, biometrics: false });
+    expect(await auth.getPrefs()).toEqual({ onboarded: false, appLock: true, biometrics: false, quickExit: true });
   });
 
   it('round-trips saved preferences', async () => {
-    await auth.savePrefs({ onboarded: true, appLock: false, biometrics: true });
-    expect(await auth.getPrefs()).toEqual({ onboarded: true, appLock: false, biometrics: true });
+    await auth.savePrefs({ onboarded: true, appLock: false, biometrics: true, quickExit: false });
+    expect(await auth.getPrefs()).toEqual({ onboarded: true, appLock: false, biometrics: true, quickExit: false });
   });
 });

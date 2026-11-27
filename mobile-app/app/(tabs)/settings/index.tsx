@@ -19,6 +19,7 @@ import { TabScreen } from '@/components/layout/TabScreen';
 import { ListGroup, ListRow } from '@/components/ui/ListRow';
 import { Toggle } from '@/components/ui/Toggle';
 import { loadDemoData } from '@/data/demo';
+import { quickExit } from '@/hooks/useQuickExit';
 import { appLanguage, languageNames } from '@/i18n/language';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDataStore } from '@/store/useDataStore';
@@ -32,6 +33,7 @@ export default function SettingsScreen() {
   const biometricsAvailable = useAuthStore((s) => s.biometricsAvailable);
   const setAppLock = useAuthStore((s) => s.setAppLock);
   const setBiometrics = useAuthStore((s) => s.setBiometrics);
+  const setQuickExit = useAuthStore((s) => s.setQuickExit);
 
   const loadData = useDataStore((s) => s.load);
   const wipe = useDataStore((s) => s.wipe);
@@ -66,7 +68,6 @@ export default function SettingsScreen() {
     if (on && !hasPin) router.push({ pathname: '/set-pin', params: { mode: 'change' } });
     else setAppLock(on);
   };
-  const [quickExit, setQuickExit] = useState(true);
   const [privateNotifications, setPrivateNotifications] = useState(true);
 
   return (
@@ -112,7 +113,7 @@ export default function SettingsScreen() {
           title={t('settings.quickExit')}
           subtitle={t('settings.quickExitSub')}
           icon={<EyeOffIcon />}
-          right={<Toggle value={quickExit} onValueChange={setQuickExit} accessibilityLabel={t('settings.quickExit')} />}
+          right={<Toggle value={prefs.quickExit} onValueChange={setQuickExit} accessibilityLabel={t('settings.quickExit')} />}
         />
         <ListRow
           title={t('settings.privateNotifications')}
@@ -131,7 +132,7 @@ export default function SettingsScreen() {
           subtitle={t('settings.tryQuickExitSub')}
           icon={<EyeOffIcon />}
           right={<RowArrow />}
-          onPress={() => router.push('/neutral')}
+          onPress={quickExit}
         />
       </ListGroup>
 

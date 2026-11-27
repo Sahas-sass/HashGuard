@@ -14,6 +14,7 @@ import { BrandMark } from '@/components/ui/BrandMark';
 import { PinPad, PIN_LENGTH } from '@/components/features/PinPad';
 import { GradientView } from '@/components/ui/GradientView';
 import { getAttempts } from '@/services/auth';
+import { quickExit } from '@/hooks/useQuickExit';
 import { useAuthStore } from '@/store/useAuthStore';
 import { colors, radius, screenPadding, shadows, spacing, textStyle } from '@/theme';
 
@@ -86,7 +87,7 @@ export default function LockScreen() {
       <View style={styles.header}>
         <BrandMark size={36} />
         <Pressable
-          onPress={() => router.replace('/neutral')}
+          onPress={quickExit}
           style={styles.quickExit}
           accessibilityRole="button"
           accessibilityLabel={t('common.quickExit')}
