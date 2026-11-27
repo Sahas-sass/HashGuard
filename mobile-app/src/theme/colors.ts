@@ -42,8 +42,8 @@ export const palette = {
   // Status
   mint100: '#E7F5ED',
   mint700: '#468A66',
-  peach100: '#FDEBDD',
-  peach700: '#B5662A',
+  peach100: '#FFF0DF',
+  peach700: '#A56B2D',
   rose100: '#FBE3E6',
   rose700: '#B0435A',
 } as const;

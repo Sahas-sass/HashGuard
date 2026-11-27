@@ -1,15 +1,72 @@
-// Evidence record detail.
+// Evidence record details. Not in Figma; uses the vault card styling.
+import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ScreenHeader } from '@/components/layout/ScreenHeader';
+import { TabScreen } from '@/components/layout/TabScreen';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
+import { sampleEvidence, statusChip } from '@/data/sampleEvidence';
+import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+
 export default function EvidenceDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const record = sampleEvidence.find((r) => r.id === id);
+
+  if (!record) {
+    return (
+      <TabScreen>
+        <ScreenHeader title="Record not found" onBack />
+        <Text style={styles.body}>This record is not on this device.</Text>
+      </TabScreen>
+    );
+  }
+
+  const chip = statusChip[record.status];
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>EvidenceDetail</Text>
+    <TabScreen>
+      <ScreenHeader title={record.title} subtitle={record.id} onBack />
+
+      <Card rounded={radius.list} style={styles.card}>
+        <View style={styles.chips}>
+          <Chip label={record.id} tone="lavender" style={styles.pill} />
+          <Chip label={chip.label} tone={chip.tone} style={styles.pill} />
+        </View>
+        <Field label="Recorded" value={record.date} />
+        <Field label="Description" value={record.description} />
+        <Field label="Fingerprint" value={record.fingerprint} />
+        <Field label="Stored" value="On this device only" />
+      </Card>
+
+      <Button
+        variant="cta"
+        label="Verify fingerprint"
+        fullWidth
+        onPress={() => router.push('/evidence/fingerprint')}
+        style={styles.cta}
+      />
+    </TabScreen>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF8FB' },
-  title: { fontSize: 22, fontWeight: '600', color: '#393047' },
+  card: { marginTop: spacing.lg, padding: spacing.lg },
+  chips: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs },
+  pill: { borderRadius: radius.pill },
+  field: { marginTop: spacing.md },
+  label: { ...textStyle('caption'), color: colors.textSecondary },
+  value: { fontFamily: fontFamilyFor('en', 'regular'), fontSize: 16, lineHeight: 23, color: colors.text, marginTop: 2 },
+  body: { ...textStyle('body'), color: colors.textSecondary, marginTop: spacing.lg },
+  cta: { marginTop: spacing.xl },
 });

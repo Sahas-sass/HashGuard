@@ -19,7 +19,7 @@ export function GradientView({ colors, angle = 180, style, children }: GradientV
 
   return (
     <View style={[styles.clip, style]}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
+      <Svg style={styles.fill} width="100%" height="100%" pointerEvents="none">
         <Defs>
           <LinearGradient id={id} x1={0.5 - dx} y1={0.5 + dy} x2={0.5 + dx} y2={0.5 - dy}>
             {colors.map((c, i) => (
@@ -35,5 +35,8 @@ export function GradientView({ colors, angle = 180, style, children }: GradientV
 }
 
 const styles = StyleSheet.create({
-  clip: { overflow: 'hidden' },
+  // zIndex 0 makes this a stacking context so the gradient (zIndex -1)
+  // stays behind every child, including bare SVG icons on web.
+  clip: { overflow: 'hidden', zIndex: 0 },
+  fill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: -1 },
 });

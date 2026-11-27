@@ -1,5 +1,5 @@
 // BottomTabBar: the floating, rounded tab bar from the Figma screens.
-import type { Tabs } from 'expo-router';
+import { usePathname, type Tabs } from 'expo-router';
 import type { ComponentProps, FC } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
@@ -29,8 +29,14 @@ const tabIcons: Record<string, { icon: Icon; active: Icon }> = {
   'settings/index': { icon: TabSettingsIcon, active: TabSettingsActiveIcon },
 };
 
+/** Screens shown full-screen, without the tab bar (as in Figma). */
+const hiddenOn = ['/evidence/new'];
+
 export function BottomTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+
+  if (hiddenOn.includes(pathname)) return null;
 
   return (
     <View

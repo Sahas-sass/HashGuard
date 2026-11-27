@@ -12,10 +12,15 @@ import {
 } from 'react-native';
 
 import { colors, minTouchTarget, radius, spacing, textStyle } from '@/theme';
+import { GradientView } from './GradientView';
+
+const ctaGradient = ['#7956CC', '#5B36B2'] as const;
 
 const variants = {
+  /** Large gradient call-to-action with a purple glow. */
+  cta: { bg: 'transparent', fg: colors.onPrimary, border: 'transparent' },
   primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-  secondary: { bg: colors.surface, fg: colors.primary, border: colors.border },
+  secondary: { bg: colors.surface, fg: colors.primary, border: '#D9CCEF' },
   soft: { bg: colors.iconTileLavender, fg: colors.primary, border: colors.iconTileLavender },
   danger: { bg: colors.dangerSoft, fg: colors.danger, border: colors.dangerSoft },
   ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
@@ -69,10 +74,14 @@ export function Button({
         { backgroundColor: v.bg, borderColor: v.border },
         fullWidth && styles.fullWidth,
         pressed && styles.pressed,
+        variant === 'cta' && styles.cta,
         (disabled || loading) && styles.disabled,
         style,
       ]}
     >
+      {variant === 'cta' ? (
+        <GradientView colors={ctaGradient} angle={170} style={[StyleSheet.absoluteFill, styles.ctaFill]} />
+      ) : null}
       {loading ? (
         <ActivityIndicator color={v.fg} />
       ) : (
@@ -100,6 +109,8 @@ const styles = StyleSheet.create({
   content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: textStyle('button'),
   labelSm: textStyle('label'),
+  cta: { minHeight: 52, boxShadow: '0px 7px 15px rgba(91, 54, 176, 0.22)' },
+  ctaFill: { borderRadius: radius.pill },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
 });

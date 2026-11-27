@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import BackIcon from '../../../assets/icons/back.svg';
 import { colors, spacing, textStyle } from '@/theme';
 
 type ScreenHeaderProps = {
@@ -30,7 +31,7 @@ export function ScreenHeader({ title, subtitle, onBack, left, right }: ScreenHea
             accessibilityLabel="Go back"
             hitSlop={8}
           >
-            <Text style={styles.backGlyph}>‹</Text>
+            <BackIcon />
           </Pressable>
         ) : null)}
       <View style={styles.titles}>
@@ -83,7 +84,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backGlyph: { fontSize: 26, lineHeight: 28, color: colors.textHeading, marginTop: -2 },
   titles: { flex: 1 },
   title: { ...textStyle('title'), color: colors.textHeading },
   subtitle: { ...textStyle('caption'), color: colors.textSecondary, marginTop: 2 },
