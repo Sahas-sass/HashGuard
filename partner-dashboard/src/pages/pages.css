@@ -417,3 +417,147 @@ button.link-list__item {
     margin-left: 0;
   }
 }
+
+/* Reports */
+
+.status-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.status-card {
+  padding: 16px;
+}
+
+.status-card .badge {
+  white-space: normal;
+}
+
+.status-card__value {
+  margin-top: 14px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.status-card__note {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  color: #98929f;
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  font-size: var(--fs-md);
+  color: var(--text-muted);
+}
+
+/* Geographic */
+
+.geo-split {
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+}
+
+.geo-map {
+  display: flex;
+  flex-direction: column;
+}
+
+.geo-map__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.geo-map__img {
+  align-self: center;
+  margin: 24px 0;
+  max-width: 100%;
+  height: auto;
+}
+
+.geo-map__note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px;
+  border-radius: var(--radius-sm);
+  background: #f4f1fc;
+  font-size: var(--fs-sm);
+  color: #6e5bb0;
+}
+
+.geo-total {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.geo-total strong {
+  font-size: 44px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.geo-total span {
+  font-size: var(--fs-md);
+  color: #746e7e;
+}
+
+.geo-total small {
+  display: block;
+  font-size: var(--fs-xs);
+  color: #aaa4b0;
+}
+
+.geo-facts {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.geo-facts dt {
+  font-size: var(--fs-xs);
+  color: #97919f;
+}
+
+.geo-facts dd {
+  margin: 5px 0 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.geo-neutral {
+  font-size: var(--fs-xs);
+  color: #a36b1c;
+}
+
+.geo-ok {
+  color: #438d65 !important;
+}
+
+.geo-suppressed {
+  margin-top: 14px;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+@media (max-width: 1100px) {
+  .status-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .geo-split {
+    grid-template-columns: 1fr;
+  }
+}

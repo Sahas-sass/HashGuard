@@ -3,15 +3,21 @@ import type { ReactElement } from 'react';
 
 import { AuditLogs } from './AuditLogs';
 import { Dashboard } from './Dashboard';
+import { Geography } from './Geography';
 import { Help } from './Help';
 import { Notifications } from './Notifications';
 import { Organization } from './Organization';
 import { Profile } from './Profile';
+import { Reports } from './Reports';
 import { Settings } from './Settings';
 import { Team } from './Team';
+import { Threats } from './Threats';
 
 export const pages: { path: string; element: ReactElement }[] = [
   { path: '/dashboard', element: <Dashboard /> },
+  { path: '/threats', element: <Threats /> },
+  { path: '/reports', element: <Reports /> },
+  { path: '/geography', element: <Geography /> },
   { path: '/organization', element: <Organization /> },
   { path: '/team', element: <Team /> },
   { path: '/audit', element: <AuditLogs /> },

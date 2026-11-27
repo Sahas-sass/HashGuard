@@ -1,7 +1,7 @@
 // Data-driven SVG charts for the partner portal.
 // Series colours were checked with the dataviz palette validator (light
 // surface): line series and the donut palette both pass all checks.
-import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 
 import './charts.css';
 
@@ -59,15 +59,31 @@ type LineChartProps = {
   unit?: string;
   /** Soft area fill under the first series. */
   area?: boolean;
+  /** Series colours; defaults to the validated line palette. */
+  colors?: readonly string[];
   ariaLabel: string;
 };
 
-const W = 600;
-const PAD = { top: 12, right: 12, bottom: 28, left: 32 };
+const PAD = { top: 12, right: 16, bottom: 28, left: 32 };
 
-export function LineChart({ labels, series, ticks, max, height = 240, unit = 'reports', area, ariaLabel }: LineChartProps) {
+/** Width of an element, kept in sync with resizes (so SVG text stays 1:1). */
+function useWidth<T extends HTMLElement>(fallback: number) {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+export function LineChart({ labels, series, ticks, max, height = 240, unit = 'reports', area, colors = lineColors, ariaLabel }: LineChartProps) {
   const gradId = `area${useId().replace(/[^a-z0-9]/gi, '')}`;
   const svgRef = useRef<SVGSVGElement>(null);
+  const [wrapRef, W] = useWidth<HTMLDivElement>(600);
   const [hover, setHover] = useState<number | null>(null);
 
   const top = max ?? Math.ceil(Math.max(...series.flatMap((s) => s.values)) / 15) * 15;
@@ -80,7 +96,7 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
   const paths = useMemo(
     () => series.map((s) => smoothPath(s.values.map((v, i) => [x(i), y(v)] as Pt))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [series, labels.length, top, height],
+    [series, labels.length, top, height, W],
   );
 
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
@@ -94,7 +110,7 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
   const tickIdx = (ticks ?? []).map((t) => labels.indexOf(t)).filter((i) => i >= 0);
 
   return (
-    <div className="chart">
+    <div className="chart" ref={wrapRef}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${height}`}
@@ -106,8 +122,8 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
       >
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={lineColors[0]} stopOpacity="0.16" />
-            <stop offset="1" stopColor={lineColors[0]} stopOpacity="0" />
+            <stop offset="0" stopColor={colors[0]} stopOpacity="0.16" />
+            <stop offset="1" stopColor={colors[0]} stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -119,8 +135,14 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
             </text>
           </g>
         ))}
-        {tickIdx.map((i) => (
-          <text key={i} x={x(i)} y={height - 8} className="chart__axis" textAnchor="middle">
+        {tickIdx.map((i, n) => (
+          <text
+            key={i}
+            x={x(i)}
+            y={height - 8}
+            className="chart__axis"
+            textAnchor={n === 0 && i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'}
+          >
             {labels[i]}
           </text>
         ))}
@@ -132,7 +154,7 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
           />
         ) : null}
         {paths.map((d, si) => (
-          <path key={series[si].name} d={d} fill="none" stroke={lineColors[si]} strokeWidth="2" strokeLinecap="round" />
+          <path key={series[si].name} d={d} fill="none" stroke={colors[si]} strokeWidth="2" strokeLinecap="round" />
         ))}
 
         {hover !== null ? (
@@ -144,7 +166,7 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
                 cx={x(hover)}
                 cy={y(s.values[hover])}
                 r="5"
-                fill={lineColors[si]}
+                fill={colors[si]}
                 stroke="#fff"
                 strokeWidth="2"
               />
@@ -164,7 +186,7 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
           <p className="chart__tooltip-title">{labels[hover]}</p>
           {series.map((s, si) => (
             <p key={s.name} className="chart__tooltip-row">
-              <span className="legend__swatch" style={{ background: lineColors[si] }} />
+              <span className="legend__swatch" style={{ background: colors[si] }} />
               {s.name}
               <strong>
                 {s.values[hover]} {unit}
