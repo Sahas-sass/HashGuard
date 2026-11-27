@@ -298,7 +298,9 @@
     "mentalHealth": {
       "name": "Mental health helpline",
       "desc": "Someone to talk to if you feel overwhelmed. Free, 24 hours, by call, text or WhatsApp."
-    }
+    },
+    "guardianLink": "For parents and trusted adults",
+    "guardianLinkSub": "How to respond calmly when a young person asks for help"
   },
   "message": {
     "title": "Message someone you trust",

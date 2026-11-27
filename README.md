@@ -19,6 +19,7 @@
 -   [Design Principles](#design-principles)
 -   [Mobile Application Features](#mobile-application-features)
 -   [Key User Journey](#key-user-journey)
+-   [Mobile Application Structure](#mobile-application-structure)
 -   [Companion Web Dashboard](#companion-web-dashboard)
 -   [Privacy, Safety and Security](#privacy-safety-and-security)
 -   [High-Level Technical Concept](#high-level-technical-concept)
@@ -32,6 +33,7 @@
 -   [Future Roadmap](#future-roadmap)
 -   [Responsible Deployment](#responsible-deployment)
 -   [Team](#team)
+-   [Project Status](#project-status)
 
 ------------------------------------------------------------------------
 
@@ -223,275 +225,227 @@ implementation.
 
 ## Mobile Application Features
 
-The mobile application is the primary product experience. The following
-describes the intended feature set; some interactions may be simulated
-in the demonstration prototype.
+Everything below is implemented in the mobile app in `mobile-app/` and
+runs fully on the device. The app makes no network requests of its own:
+it only opens other apps (dialer, SMS, WhatsApp, share sheet, browser)
+when the person taps a button.
 
-### 1. Home Dashboard
+### 1. Safe launch, PIN and lock
 
-The Home screen is a compact starting point rather than a data-heavy
-analytics page. It provides: - A welcoming, reassuring introduction. -
-Quick access to the most important actions. - A small recent-activity
-area where appropriate. - Clear access to the main application
-sections. - A consistent bottom navigation bar.
+-   **Onboarding:** welcome ("This is not your fault"), language choice
+    (Sinhala, Tamil or English) and PIN setup. The PIN can be skipped.
+-   **PIN:** 4 digits, or 6 digits as a stronger option. Only a salted
+    SHA-256 hash is kept, in the phone's secure storage (Android
+    Keystore / iOS Keychain), never the PIN itself.
+-   **Attempt limit:** 5 wrong PINs trigger a 30-second lockout, and
+    each further round doubles the wait.
+-   **Fingerprint or face unlock** where the phone supports it.
+-   **Auto-lock:** immediately (default), after 1 minute or after 5
+    minutes. Choosing a photo, sharing a PDF or opening SMS, WhatsApp or
+    the dialer from the app does not lock it at once, but it still
+    locks if the person is away for more than 10 minutes.
 
-The goal is to help users find the next useful action without
-overwhelming them.
+### 2. Emergency PIN
 
-### 2. Evidence Vault
+A second PIN for when someone forces the person to unlock the app. It
+has the same length as the real PIN and looks identical on the lock
+screen. The person chooses what it does:
 
-The Evidence Vault is intended to help users organise information
-associated with an incident.
+-   **Open the Notes screen:** the app stays locked and the records are
+    untouched.
+-   **Delete everything:** quietly deletes records, photos, contacts and
+    the profile, then opens an empty app. In that session Settings hides
+    the Emergency PIN option.
 
-Conceptual capabilities include: - Creating an evidence record. -
-Recording relevant incident details. - Viewing saved records. -
-Reviewing a timestamped evidence timeline. - Viewing the status of a
-fingerprinting step in the proposed workflow. - Keeping sensitive source
-material on the device rather than sending it to a server.
+Confirming the current PIN in Settings accepts only the real PIN, so the
+emergency PIN can never be triggered by accident there.
 
-The prototype may use fictional records and a simulated fingerprinting
-animation. It must not ask users to provide real abusive or intimate
-content for a demonstration.
+### 3. Home
 
-### 3. On-Device Digital Fingerprinting
+A short greeting (with an optional nickname), four quick actions (Quick
+Safety Check, Threat Assistant, Preserve Evidence, Privacy Check-up),
+recent activity and a link to support.
 
-Digital fingerprinting, or hashing, is a core technical concept in the
-proposal.
+### 4. Quick Safety Check
 
-At a high level: 1. A supported implementation processes selected
-content locally on the user's device. 2. It generates a digital
-fingerprint using an approved hashing approach. 3. The original content
-is not uploaded as part of this proposed workflow. 4. Where an
-authorised platform integration exists, the fingerprint may be used to
-check for matching known content or support an approved
-blocking/reporting process.
+Three questions (has something been shared or threatened? is someone
+demanding something? do you feel unsafe right now?). Answers are not
+saved. The result screen gives calm next steps, and if the person feels
+unsafe it shows an urgent card with **Call 119** first.
 
-**Important limitation:** A fingerprint is not itself a takedown
-mechanism. Matching and blocking depend on participating platforms,
-compatible systems, and appropriate governance. Fingerprint matching
-generally applies to known content and cannot guarantee detection of
-every edited, transformed, or newly created copy.
+### 5. Evidence Vault, photos and fingerprints
 
-### 4. Evidence Timeline
+-   **Add Evidence** in five steps: intro, record type, a non-sensitive
+    description with optional photos, fingerprint, review and save.
+-   **Photos:** up to 10 per record, from the system photo picker (no
+    gallery permission needed) or the camera.
+    -   Each original file gets a **SHA-256 fingerprint** when it is
+        picked, checked again just before saving.
+    -   The photo is then **encrypted with AES-256-GCM** into the app's
+        private folder. The key is kept in secure storage, the picker's
+        temporary copy is deleted, and photos are decrypted only while
+        they are on screen.
+-   **Record fingerprint:** SHA-256 over the record type, description,
+    each photo's hash and the time. Changing anything changes it. The
+    "Fingerprint" screen shows this live with editable text.
+-   **Record details:** view, add or remove photos, see every
+    fingerprint, and export a PDF report.
+-   **Timeline:** every record, photo, report and status change is
+    logged automatically and can be filtered.
 
-The timeline helps users organise the sequence of relevant events.
-Possible record fields include: - Date and time recorded. - Type of
-event or evidence entry. - A short user-provided description. - A local
-record identifier. - Processing or review status, where applicable.
+### 6. PDF reports
 
-The proposed system aims for timestamped, tamper-evident records. A real
-tamper-evident implementation would require a defined data model, secure
-storage, integrity verification, and security review. A visual timeline
-in the prototype does not by itself provide tamper resistance.
+-   A report can be made for **one record** or for a **case** (all its
+    linked records). It contains the details, dates, every fingerprint
+    and a plain explanation of how fingerprints show nothing was changed.
+-   **The app asks every time whether to include photos**, because they
+    may be sensitive. If they are left out, the report says how many
+    were kept back.
+-   The PDF opens the phone's share sheet, so the person chooses who
+    receives it. The temporary file is deleted afterwards.
+-   Everything the person typed is HTML-escaped before it goes into the
+    report.
 
-### 5. AI Threat Assistant
+### 7. Threat Assistant
 
-The AI Threat Assistant is intended to help users understand potentially
-threatening text.
+Paste a worrying message to check it for warning signs, on the device.
 
-Proposed interaction: 1. The user chooses to paste a text message into
-the assistant. 2. The system analyses the text for possible warning
-signs, such as coercive or blackmail-like language. 3. It presents a
-cautious explanation and practical next-step guidance. 4. It encourages
-the user to seek help from a trusted adult or appropriate support
-service where relevant.
+-   **14 kinds of warning sign:** threats to share or expose (sextortion),
+    violence, self-harm, requests for private images, money or gift-card
+    demands, OTP or password requests, prize and job scams, fake police
+    or bank messages, grooming, harassment and stalking, secrecy, time
+    pressure, guilt and manipulation, and suspicious links.
+-   **Languages:** English, Singlish, Sinhala script, Tamil script and
+    Tanglish. Disguised spellings such as `n00des` or `p@y` are caught.
+-   **Result:** a risk level (no signs, be careful, warning signs, high
+    risk). Each sign shows its explanation and **the exact words that
+    triggered it**. Violence or self-harm shows an urgent box with
+    **Call 119** and **Call 1926**.
+-   It is rule-based, works offline, and is clearly labelled as a guide
+    that can miss things, not a legal decision.
 
-**Privacy boundary:** The concept is based on text input, not uploading
-private images. Users should be told what happens to submitted text
-before using a real service. A production system would need transparent
-data handling, safeguards, and testing for false positives and false
-negatives.
+### 8. Action Plan
 
-The assistant is not a legal decision-maker, emergency service, or
-substitute for a trained professional. An automated classification must
-not be presented as proof that a crime has or has not occurred.
+-   **Safety Plan:** five calm next steps, with ticks saved on the device.
+-   **Reporting:** three routes (platform report, local support service,
+    formal complaint).
+-   **Report pack:** choose which records to include, then **create a PDF
+    case report** or **copy the report text**. Either one saves the
+    report as a case. Nothing is submitted automatically.
+-   **Cases:** the person tracks each case's status themselves (Ready,
+    Awaiting response, Resolved) and can export a case report at any
+    time.
 
-### 6. Privacy Check-up
+### 9. Support
 
-The Privacy Check-up is a preventive feature intended to help users
-review everyday digital privacy practices.
+-   **Trusted Circle:** contacts with name, relationship, preferred
+    contact method and an optional phone number. Sri Lankan numbers such
+    as `077 123 4567` are converted to `+94…`. Each contact has **Call**
+    and **Message**.
+-   **Message screen:** three ready-made, editable messages, opened in
+    **SMS** or **WhatsApp** with the text filled in, or copied. Nothing
+    is sent until the person presses send in that app.
+-   **Helplines in Sri Lanka** with tap-to-call and the source of each
+    number (checked 27 Nov 2026):
 
-Potential topics include: - Social media account privacy. - Audience and
-visibility settings. - Profile information shared publicly. -
-Permissions and account-security habits. - Awareness of where personal
-photos and information are shared.
+    | Number | Service | Source |
+    |---|---|---|
+    | 119 | Police emergency | Sri Lanka Police |
+    | 1929 | Child protection helpline (NCPA), free, 24 hours, three languages | National Child Protection Authority |
+    | 1938 | Women's helpline, free, 24 hours, three languages | Ministry of Women and Child Affairs (National Committee on Women) |
+    | 101 | Sri Lanka CERT, cyber incidents; also `report@cert.gov.lk` | Sri Lanka CERT |
+    | 1926 | Mental health helpline, 24 hours; WhatsApp 075 555 1926 | National Institute of Mental Health |
 
-It should provide practical explanations and user-controlled
-recommendations rather than blame or fear-based messaging.
+    Sumithrayo and the police Computer Crime division are left out until
+    a current official number is confirmed (sources disagree). Numbers
+    should be re-checked before each release (`src/data/helplines.ts`).
+-   **Guides** and a page **for parents and trusted adults** on how to
+    respond calmly.
+-   **Learning:** four short lessons, each with a one-question quiz.
 
-### 7. Safety Action Plan
+### 10. Privacy Check-up
 
-The Action Plan turns general advice into a sequence of understandable
-steps. It is intended to: - Explain what a user can consider doing
-next. - Encourage the user not to engage with coercive demands. -
-Explain how to seek help from a trusted adult or appropriate
-organisation. - Guide the user towards relevant reporting resources. -
-Help users keep track of steps they have completed.
+Five everyday privacy habits with a short tip each; ticks and progress
+are saved on the device.
 
-Guidance should be reviewed by qualified local child-protection and
-legal experts before real-world deployment.
+### 11. Quick Exit and discreet use
 
-### 8. Reporting Hub
+-   **Shake the phone** (can be turned off), or tap Quick Exit on the
+    lock screen or in Settings: the app jumps to a plain "Notes"
+    shopping list and locks. Holding the "Notes" title goes back to the
+    PIN screen.
+-   **Screenshots blocked** (on by default): screenshots and recordings
+    come out black on Android, and the app is blank in the recent-apps
+    view. On iOS content is hidden in recordings and the app switcher is
+    blurred.
+-   The launcher name is "Sevana", not HashGuard.
 
-The Reporting Hub is designed to reduce confusion about reporting. It
-can provide: - Explanations of available reporting routes. - Guidance on
-what information may be useful. - Links or directions to appropriate
-platform or authority reporting channels, once verified. - A structured
-path from evidence records to a report draft.
+### 12. Settings
 
-The app should not promise that a report has been received unless an
-actual, verified submission integration confirms it.
+Profile (optional nickname), change PIN, app lock, fingerprint unlock,
+auto-lock, emergency PIN, Quick Exit, block screenshots, language, text
+size (follows the phone), theme, about, storage encryption status,
+**load demo data** (fictional records, labelled "Sample data") and
+**delete all my data**.
 
-### 9. Complaint and Takedown Pack Generator
+### 13. Languages
 
-The proposed generator helps organise relevant information into a
-structured document or message that a user can review before sending.
-
-Intended capabilities: - Collect only necessary incident details. -
-Produce a clear summary. - Organise relevant dates and evidence-record
-references. - Support Sinhala, Tamil, and English output. - Prepare
-platform-specific or authority-specific formats where verified guidance
-is available. - Allow the user to review and decide whether to share the
-result.
-
-The generator should never attach or transmit the original sensitive
-image by default. The user should remain in control of any sharing
-action.
-
-### 10. Case Tracker
-
-The Case Tracker is intended to help users organise the status of
-reports or support requests.
-
-A prototype may show sample statuses such as: - Draft - Ready for
-review - Submitted externally - Awaiting response - Resolved - Closed
-
-These labels must not imply a real submission or official case status
-when the prototype uses mock data. In a production system, status
-updates would need verified integrations or clear manual-entry labels.
-
-### 11. Trusted Circle
-
-The Trusted Circle helps users identify people they feel comfortable
-approaching.
-
-Possible capabilities: - Add or edit a trusted contact. - Record the
-contact's relationship or role. - Prepare a supportive message. - Review
-the message before sharing it. - Choose whether to contact the person.
-
-The feature should not automatically notify anyone or disclose an
-incident without the user's informed action, except where a separately
-reviewed safeguarding process legally and ethically requires otherwise.
-
-### 12. Support Resources
-
-This area brings together helpful information and guidance. It may
-include: - Digital safety guidance. - How to seek help. - Guidance for
-parents and guardians. - Information for schools and support
-organisations. - Verified local support contacts and reporting routes,
-once reviewed and maintained.
-
-Resource information must be checked regularly before deployment. The
-prototype should use clearly labelled sample content if live resources
-have not been verified.
-
-### 13. Learning Hub
-
-The Learning Hub is the prevention and awareness component. It may
-include: - Short digital safety lessons. - Recognising manipulation and
-coercive online behaviour. - Understanding privacy settings. - Knowing
-how and when to seek support. - Interactive knowledge checks and
-quizzes. - School awareness modules as a future extension.
-
-### 14. Quick Exit and Discreet Use
-
-The concept includes a Quick Exit feature for situations where a user
-may be concerned about someone viewing their screen. The intended design
-is to provide a fast way to leave the app and move to a neutral screen
-or destination.
-
-A visual prototype can demonstrate the interaction, but a real
-implementation must be tested across operating systems. It must not be
-described as guaranteed to erase activity, hide all traces, or protect a
-device from monitoring software.
-
-### 15. Settings and Accessibility
-
-The Settings area is intended to include: - Language selection. -
-Privacy preferences. - Notification preferences. - Accessibility
-options. - App-lock preferences, if implemented. - Help and about
-information.
-
-Settings should explain the effect of each option in plain language.
+The whole app is available in **Sinhala, Tamil and English**, with Noto
+Sans Sinhala and Noto Sans Tamil fonts and adjusted line heights.
+Changing language restarts the app so every screen and font switches.
+Only the decoy Notes screen stays in English on purpose. The Sinhala and
+Tamil texts, and the threat-phrase lists, are drafts that need review by
+native speakers before real use.
 
 ## Key User Journey
 
-The main journey is designed around a person who needs support after
-discovering that private or manipulated content may be circulating
-online.
+1.  **Open the app:** a calm splash screen, then the PIN.
+2.  **Check the situation:** the Quick Safety Check or the Threat
+    Assistant with the message they received.
+3.  **Preserve evidence:** a private record with photos, sealed with a
+    fingerprint.
+4.  **Plan next steps:** the Safety Plan.
+5.  **Prepare a report:** the Report pack creates a PDF case report the
+    person can share with a platform, a support service or the police.
+6.  **Track it:** the case status in Cases.
+7.  **Reach support:** message a trusted contact, or call a helpline.
+8.  **Stay safe afterwards:** Learning and the Privacy Check-up.
 
-1.  **Open the app:** The user sees a calm, discreet interface and can
-    access the main actions.
-2.  **Understand the concern:** The user may use the text-only Threat
-    Assistant to review a concerning message.
-3.  **Organise information:** The user creates an evidence record and
-    reviews the Evidence Vault.
-4.  **Understand the next steps:** The Safety Action Plan provides
-    structured guidance.
-5.  **Prepare a report:** The Reporting Hub and Complaint Generator help
-    organise information for review.
-6.  **Track the process:** The user can organise report status in the
-    Case Tracker.
-7.  **Reach support:** The user can choose someone from the Trusted
-    Circle or review support resources.
-8.  **Build future awareness:** The user can use the Learning Hub and
-    Privacy Check-up.
-
-At every stage, the user should remain in control of what information is
-recorded and shared.
+At every stage, the person decides what is recorded and what is shared.
+If someone walks in, a shake hides the app; if someone forces them to
+unlock it, the emergency PIN protects them.
 
 ## Mobile Application Structure
 
 ### Main navigation
 
-  -----------------------------------------------------------------------
-  Section                             Purpose
-  ----------------------------------- -----------------------------------
-  Home                                Compact overview and quick actions
+| Tab | Contents |
+|---|---|
+| Home | Greeting, quick actions, recent activity |
+| Evidence | Evidence Vault, record details, timeline, fingerprint explainer |
+| Action Plan | Safety Plan, Reporting, Report pack, Cases |
+| Support | Trusted Circle, Resources and helplines, Learning |
+| Settings | Security, privacy, language, data |
 
-  Evidence                            Evidence Vault, records, details,
-                                      and timeline
+### Other screens
 
-  Action Plan                         Safety guidance, Reporting Hub,
-                                      complaint preparation, and Case
-                                      Tracker
-
-  Support                             Trusted Circle, support resources,
-                                      and Learning Hub
-
-  Settings                            Language, privacy, accessibility,
-                                      and application preferences
-  -----------------------------------------------------------------------
-
-### Supporting screens and flows
-
-Depending on the implemented prototype, supporting screens may
-include: - Splash and onboarding. - Language selection. - Optional PIN
-or app-lock concept. - AI Threat Assistant. - Privacy Check-up. -
-Evidence creation and detail views. - Fingerprinting demonstration. -
-Complaint preview. - Case detail view. - Add trusted contact. - Learning
-content and quiz screens. - Notifications and preferences. - Quick Exit
-demonstration.
-
-Navigation should remain consistent, and interactive controls should
-provide clear feedback. Forms should validate required fields and
-explain errors in plain language. Empty, loading, and unavailable states
-should be considered rather than leaving blank screens.
+Splash, welcome, language, PIN setup, lock screen, Quick Safety Check,
+Threat Assistant, Privacy Check-up, add evidence, message a contact,
+add or edit contact, lesson and quiz, for trusted adults, profile,
+about, auto-lock, emergency PIN, and the decoy Notes screen.
 
 ## Companion Web Dashboard
 
 The web dashboard is a secondary interface intended for authorised
 partner organisations. It is not the main user-facing application.
+
+A frontend prototype is built in `partner-dashboard/` (Vite, React,
+TypeScript) with 15 pages from the Figma design: overview, threat
+intelligence, reports and cases, geographic insights, safety programmes,
+awareness campaigns, resource library, organisation, team, audit logs,
+notifications, settings, help and profile. All data is fictional and
+aggregated, sign-in is a demo, and it is not connected to the mobile
+app.
 
 Potential partner users include relevant digital safety organisations,
 schools, NGOs, and authorised administrators.
@@ -523,56 +477,52 @@ role-based and audited in a real deployment.
 
 ## Privacy, Safety and Security
 
-Privacy is a foundational requirement, not an optional feature.
+Privacy is a foundational requirement, not an optional feature. This is
+what the current app does, and what still needs work.
 
-### Data minimisation
+### What the app does today
 
-Collect only information necessary for a clearly explained purpose.
-Avoid collecting identity details or sensitive content merely because
-they may be technically convenient.
+| Protection | How |
+|---|---|
+| Nothing leaves the phone | No accounts, servers, analytics or crash reporting. The app only opens other apps when the person taps a button. |
+| Encrypted database | SQLCipher (`expo-sqlite` with `useSQLCipher`) with a random 256-bit key created on first run and kept in secure storage. The key is applied before anything is read. Data from an older plain database is moved across once, then the plain file is deleted. Active in installed builds; Expo Go and the web preview have no SQLCipher, and Settings says so. |
+| Encrypted photos | AES-256-GCM, key in secure storage, stored in the app's private folder; works in Expo Go too. |
+| PIN | Salted SHA-256 in secure storage; attempt limit with growing lockout. |
+| Emergency PIN | Opens a decoy screen or wipes all data; same length and checks as the real PIN. |
+| Screen privacy | Screenshots, screen recording and the recent-apps preview are blocked by default. |
+| Quick Exit | Shake or tap to jump to a harmless Notes screen and lock. |
+| No backups to the cloud | `android.allowBackup` is off. |
+| Fewer permissions | Gallery, storage and microphone permissions are blocked; the photo picker needs none. Camera permission is asked only when "Take photo" is used. |
+| Delete everything | "Delete all my data" removes records, photos, contacts, profile and PIN, then compacts the database file. |
+| Consent | Nothing is sent automatically: messages, calls and PDFs always go through the person's own action. Photos in reports are opt-in each time. |
 
-### Keep original sensitive content on-device
+### Things to keep in mind
 
-The proposed fingerprinting workflow is designed so the original image
-remains on the user's device. A real implementation must verify that
-files are not silently copied to application storage, logs, analytics,
-crash reports, backups, or external services.
-
-### Fingerprints are still sensitive data
-
-A hash should not automatically be treated as anonymous or harmless.
-Depending on the system and context, fingerprints can be linkable or
-reveal information. They require access controls, retention rules, and
-security review.
-
-### Consent and user control
-
--   Explain what data is processed and why.
--   Make sharing actions explicit.
--   Let users review generated reports before sending.
--   Avoid automatic disclosure to contacts or organisations.
--   Make optional features clearly optional.
-
-### Secure storage and access
-
-A production implementation should assess: - Secure local storage. -
-Encryption at rest and in transit where applicable. - Authentication and
-session management, if accounts are introduced. - Role-based access for
-partner users. - Audit logging. - Retention and deletion policies. -
-Secure update and vulnerability-management processes.
+-   **Fingerprints are still sensitive data.** A hash should not be
+    treated as anonymous; it can be linkable.
+-   **SHA-256 is exact.** It shows a file has not changed, but it does
+    not match edited or re-compressed copies. Platform matching systems
+    such as StopNCII use perceptual hashes (for example PDQ); evaluating
+    one is future work.
+-   **The Threat Assistant is rule-based** and can miss threats or flag
+    harmless text. It is presented as a guide only.
+-   **A determined attacker with full access to an unlocked phone** can
+    still see what is on screen. Quick Exit and the emergency PIN reduce
+    risk; they cannot guarantee safety against monitoring software.
 
 ### Child safety and safeguarding
 
-Because the concept may be used by minors, real deployment requires
+Because the app may be used by minors, real deployment requires
 specialist child-protection review, age-appropriate content, carefully
 designed escalation guidance, and clear processes for responding to
 safeguarding concerns.
 
 ### Safe prototype data
 
-All demonstrations, screenshots, test records, and sample messages
-should be fictional and non-graphic. Do not use real intimate images or
-ask participants to upload them.
+All demonstrations, screenshots, test records and sample messages must
+be fictional and non-graphic. Use **Settings → Load demo data**, which
+adds records labelled "Sample data". Do not use real intimate images or
+ask anyone to upload them.
 
 ## High-Level Technical Concept
 
@@ -580,9 +530,10 @@ The proposal describes three connected parts.
 
 ### Mobile application
 
-Responsible for user-facing guidance, local evidence organisation, the
-proposed on-device fingerprinting process, action-pack preparation, and
-privacy and support features.
+Implemented: user-facing guidance, encrypted local evidence and photo
+storage, on-device SHA-256 fingerprinting, PDF report preparation, and
+the privacy, security and support features described above. It works
+fully offline.
 
 ### Backend services
 
@@ -632,152 +583,110 @@ services and integrations are currently operational.
 
 ## Prototype Scope and Limitations
 
-The current project is a design/prototype demonstration. The proposal
-explicitly places several production capabilities outside the
-design-project scope.
+### Working in the current app
 
-### Included in the concept and prototype experience
+-   Complete mobile app in Sinhala, Tamil and English, built as an
+    installable Android APK.
+-   PIN lock, biometric unlock, auto-lock and emergency PIN.
+-   Encrypted on-device database and encrypted photo storage.
+-   Evidence records with photos, SHA-256 fingerprints and a timeline.
+-   PDF reports for records and cases, shared by the person.
+-   Rule-based, multilingual Threat Assistant.
+-   Safety Plan, report pack and self-tracked cases.
+-   Trusted contacts with SMS, WhatsApp and calls; verified helplines
+    with tap-to-call.
+-   Learning lessons, Privacy Check-up, guidance for trusted adults.
+-   Quick Exit, screenshot blocking and a discreet launcher name.
+-   Partner dashboard frontend (15 pages, fictional data).
 
--   Mobile-first user experience.
--   Main navigation and feature flows.
--   Evidence Vault interface.
--   Evidence timeline interface.
--   Fingerprinting workflow demonstration.
--   Text-only Threat Assistant interface and simulated analysis.
--   Privacy Check-up interface.
--   Safety Action Plan.
--   Reporting Hub and complaint-pack preview.
--   Case Tracker interface.
--   Trusted Circle and support resources.
--   Learning Hub and quiz interactions.
--   Quick Exit and settings concepts.
--   Companion partner dashboard concept.
+### Not built (and not claimed)
 
-### Not established as production functionality
-
-Unless separately implemented and security-tested, the prototype does
-**not** establish that it has: - A production cryptographic hashing
-engine. - Live matching against social platforms. - Automatic prevention
-of further sharing. - Direct platform takedown integrations. - Live
-submission to police, CERT, or other authorities. - Official case-status
-integrations. - A production AI threat-classification service. - A live
-backend or partner data pipeline. - A legally validated
-evidence-preservation mechanism. - Production-grade authentication,
-encryption, or secure storage.
-
-For a frontend demonstration, sample records and local UI state may be
-used to make screens interactive. Simulated results must be labelled as
-demonstrations and must not be presented as verified external actions.
+-   Matching fingerprints against social platforms, or automatic
+    takedown.
+-   Submitting reports to platforms, police, CERT or other authorities
+    (reports are shared by the person themselves).
+-   Official case-status updates (statuses are set by the person).
+-   An AI / machine-learning threat model (the assistant is rule-based).
+-   A backend or any link between the app and the partner dashboard.
+-   Encrypted backup and restore.
+-   Legally validated evidence preservation.
+-   Independent security testing.
 
 ### Important limits of fingerprint matching
 
-Fingerprint matching is useful only within systems that support the
-relevant matching process. It is generally most useful for identifying
-known copies and may not detect every altered or transformed version.
-Where a platform does not participate, users may need to rely on its
-reporting process or an appropriate legal/support route.
+Fingerprint matching is useful only within systems that support it. It
+is most useful for known copies and may not detect altered or
+transformed versions. Where a platform does not participate, people rely
+on its reporting process or an appropriate legal or support route.
 
 ## Accessibility and Inclusivity
 
-The design aims to support different levels of digital confidence and
-connectivity: - Sinhala, Tamil, and English language support as a
-product goal. - Clear labels and readable text. - Consistent navigation
-and familiar icons. - Adequate contrast and touch-target sizes. - Short
-instructions and simple language. - Optional read-aloud support as a
-proposed enhancement. - Lightweight screens and offline-friendly
-guidance. - Respectful, non-judgemental language. - User choice over
-trusted contacts and information sharing.
+-   Sinhala, Tamil and English throughout, with suitable fonts and line
+    heights.
+-   Plain, blame-free language and short steps.
+-   Text follows the phone's text-size setting.
+-   Screen-reader labels on buttons, toggles, checkboxes and the PIN
+    pad.
+-   Large touch targets and readable contrast.
+-   Works fully offline.
 
-Accessibility should be tested with real users and specialists rather
-than assumed from visual design alone.
+Still to do: a full screen-reader pass with TalkBack and VoiceOver,
+testing on low-end Android phones, and testing with real users.
 
 ## Design System
 
-The mobile UI evolved from the initial proposal's deep-teal and
-soft-gold direction to a softer pastel pink, lavender, white, and purple
-visual system for the current prototype interface.
+The mobile UI follows the HashGuard Figma file: a soft pastel pink,
+lavender, white and purple system.
 
-### Current mobile visual direction
+### Colours
 
-  Element          Design specification
-  ---------------- ----------------------
-  Background       `#FFF8FB`
-  Primary pink     `#F8C8E2`
-  Secondary pink   `#FCE4F1`
-  Lavender         `#E9DDFB`
-  Primary purple   `#6547B8`
-  Deep purple      `#49348C`
-  White            `#FFFFFF`
-  Primary text     `#393047`
-  Secondary text   `#82778E`
-  Success          Soft pastel green
-  Warning          Soft pastel peach
+| Element | Value |
+|---|---|
+| Primary (buttons, active tab, links) | `#7452C8` |
+| Headings, wordmark | `#493783` |
+| Background | `#FFFCFF` |
+| Logo gradient | `#F8D4E8` → `#E5D9FF` |
+| Logo letter | `#7250C5` |
+| Success / warning / danger | soft mint, peach and rose tones |
 
 ### Typography and components
 
--   Main headings: approximately 22--28 px, semibold.
--   Section headings: approximately 17--20 px, semibold.
--   Body text: approximately 14--16 px.
--   Supporting labels: approximately 12--13 px.
--   Main cards: approximately 20--24 px corner radius.
--   Input fields: approximately 14--18 px corner radius.
--   Buttons: rounded or pill-shaped.
--   Shadows: subtle, with thin borders preferred over heavy shadows.
+-   **Fonts:** Manrope for English, Noto Sans Sinhala and Noto Sans Tamil
+    for the other languages; an italic serif "H" for the logo.
+-   **Components:** cards, chips, list rows, toggles, segmented tabs,
+    filter pills, progress bars, gradient buttons, toasts and a custom
+    bottom tab bar (`src/components`).
+-   **Theme tokens** for colours, type, spacing, radius and shadows in
+    `src/theme`.
 
-### Visual principles
+### App icon
 
--   Use calm, friendly illustrations rather than graphic or distressing
-    imagery.
--   Keep the interface consistent across all screens.
--   Use warning colours sparingly.
--   Maintain readable contrast and clear hierarchy.
--   Keep mobile layouts suitable for common smartphone screen sizes.
--   Make complex technical concepts understandable through simple visual
-    explanations.
+The launcher icon, Android adaptive icon (including a monochrome layer
+for themed icons), splash screen and favicon are all generated from the
+logo and live in `mobile-app/assets/images`.
 
 ## Mobile Tech Stack
 
-The mobile application is built with **React Native and Expo, in
-TypeScript**. Expo suits an Android-first, offline-oriented prototype: it
-runs in Expo Go for quick demonstrations and builds Android APKs through
-EAS Build.
-
 | Area | Choice | Purpose |
 |---|---|---|
-| Framework | Expo + React Native + TypeScript | One codebase, Android-first |
-| Navigation | Expo Router (file-based) | The five tabs map directly to folders |
-| State | Zustand | Lightweight global state |
-| Local data | `expo-sqlite` | Evidence records, timeline and cases stored on the device |
-| PIN and secrets | `expo-secure-store` | PIN stored in Android's secure storage |
-| Biometric unlock | `expo-local-authentication` | Optional fingerprint unlock |
-| Hashing (demonstration) | `expo-crypto` (SHA-256) | On-device fingerprint for the demo |
-| Animation | `react-native-reanimated`, `lottie-react-native` | Fingerprinting animation and transitions |
-| Languages | `i18next`, `react-i18next`, `expo-localization` | Sinhala, Tamil and English |
-| Fonts | `expo-font` with Noto Sans, Noto Sans Sinhala, Noto Sans Tamil | Reliable Sinhala and Tamil rendering |
-| Read-aloud | `expo-speech` | Optional voice support |
-| Icons | `phosphor-react-native`, `react-native-svg` | Free, open-source icon set |
-| Forms | `react-hook-form`, `zod` | Validation with plain-language errors |
-| Discreet use | `expo-screen-capture` | Hides content in screenshots and the recent-apps view |
-| Sharing | `expo-clipboard`, `expo-sms`, React Native `Share` | User-initiated copying and sharing only |
-| Testing | Jest, React Native Testing Library | Screen and flow tests |
-
-### Implementation notes
-
--   **Hashing:** SHA-256 demonstrates the on-device fingerprint concept.
-    Production systems such as StopNCII use perceptual hashes (for
-    example PDQ), which tolerate small edits. Evaluating a perceptual
-    hashing approach is Phase 2 work, and the demonstration must be
-    labelled as such.
--   **No image copying:** Standard image pickers copy the selected photo
-    into the app's cache, which would break the "never copied" promise.
-    The prototype uses a bundled, non-graphic sample illustration
-    instead of the user's gallery.
--   **Threat Assistant:** The prototype uses a simple on-device phrase
-    checker in `services/threatAnalyzer.ts`. It works offline and
-    nothing leaves the device.
--   **Discreet identity:** The app name is set to "Sevana" in
-    `app.json`. Switchable launcher icons need native code and are a
-    later enhancement.
+| Framework | Expo SDK 58, React Native 0.88, React 19, TypeScript | One codebase, Android-first |
+| Navigation | Expo Router (file-based) | Folders map to the five tabs |
+| State | Zustand | Auth, data and profile stores |
+| Database | `expo-sqlite` with SQLCipher | Encrypted records, timeline, cases, contacts, photo details |
+| Secrets | `expo-secure-store` | PIN hash, emergency PIN, database and photo keys |
+| Crypto | `expo-crypto` | SHA-256 fingerprints, AES-256-GCM photo encryption |
+| Files | `expo-file-system` | Encrypted photo vault, PDF output |
+| Photos | `expo-image-picker` | System photo picker and camera |
+| PDF | `expo-print`, `expo-sharing` | Create the report and open the share sheet |
+| Biometrics | `expo-local-authentication` | Fingerprint or face unlock |
+| Quick Exit | `expo-sensors` (accelerometer) | Shake detection |
+| Screen privacy | `expo-screen-capture` | Blocks screenshots and recent-apps preview |
+| Reaching out | `expo-sms`, `expo-clipboard`, React Native `Linking` | SMS, WhatsApp, calls, copy |
+| Languages | `i18next`, `react-i18next` | Sinhala, Tamil, English |
+| Fonts | `@expo-google-fonts` (Manrope, Noto Sans Sinhala, Noto Sans Tamil) | Reliable script rendering |
+| Graphics | `react-native-svg` | Figma icons and gradients |
+| Testing | Jest (`jest-expo`) | 121 unit tests |
+| Builds | EAS Build | Installable Android APK |
 
 ## Repository Structure
 
@@ -789,206 +698,151 @@ hashguard/
 │
 ├── mobile-app/
 │   ├── app/                          # Screens (Expo Router: folders = routes)
-│   │   ├── _layout.tsx               # Fonts, i18n, PIN-lock gate, providers
-│   │   ├── index.tsx                 # Splash -> onboarding or lock
-│   │   ├── (onboarding)/
-│   │   │   ├── _layout.tsx
-│   │   │   ├── language.tsx
-│   │   │   ├── welcome.tsx           # "This is not your fault"
-│   │   │   └── set-pin.tsx
-│   │   ├── lock.tsx                  # PIN + biometric unlock
-│   │   ├── quick-check/[step].tsx    # Three taps: shared? demands? in danger?
-│   │   ├── neutral.tsx               # Quick Exit destination
+│   │   ├── _layout.tsx               # Fonts, i18n, lock gate, auto-lock, Quick Exit, screen privacy
+│   │   ├── index.tsx                 # Splash
+│   │   ├── (onboarding)/             # welcome, language, set-pin
+│   │   ├── lock.tsx                  # PIN + biometric unlock (+ emergency PIN)
+│   │   ├── quick-check/[step].tsx    # Quick Safety Check
 │   │   ├── threat-assistant.tsx
 │   │   ├── privacy-checkup.tsx
-│   │   ├── guardian.tsx              # Parent / guardian view
+│   │   ├── guardian.tsx              # For parents and trusted adults
+│   │   ├── emergency-pin.tsx
+│   │   ├── auto-lock.tsx
+│   │   ├── profile.tsx
+│   │   ├── about.tsx
+│   │   ├── neutral.tsx               # Quick Exit decoy ("Notes")
 │   │   └── (tabs)/
-│   │       ├── _layout.tsx           # Bottom tab bar
-│   │       ├── home/index.tsx
-│   │       ├── evidence/
-│   │       │   ├── _layout.tsx
-│   │       │   ├── index.tsx         # Evidence Vault
-│   │       │   ├── new.tsx           # New evidence record
-│   │       │   ├── [id].tsx          # Record detail
-│   │       │   ├── timeline.tsx
-│   │       │   └── fingerprint.tsx   # Fingerprinting demonstration
-│   │       ├── action-plan/
-│   │       │   ├── _layout.tsx
-│   │       │   ├── index.tsx         # Platform -> SLCERT -> CCID steps
-│   │       │   ├── report-hub.tsx
-│   │       │   ├── complaint-pack.tsx
-│   │       │   └── cases/
-│   │       │       ├── index.tsx
-│   │       │       └── [id].tsx
-│   │       ├── support/
-│   │       │   ├── _layout.tsx
-│   │       │   ├── index.tsx
-│   │       │   ├── resources.tsx
-│   │       │   ├── trusted-circle/
-│   │       │   │   ├── index.tsx
-│   │       │   │   └── add.tsx
-│   │       │   └── learn/
-│   │       │       ├── index.tsx
-│   │       │       ├── [lessonId].tsx
-│   │       │       └── quiz.tsx
-│   │       └── settings/index.tsx
+│   │       ├── home/
+│   │       ├── evidence/             # vault, new, [id], timeline, fingerprint
+│   │       ├── action-plan/          # safety plan, report-hub, complaint-pack, cases/
+│   │       ├── support/              # trusted-circle/ (index, add, message), resources, learn/
+│   │       └── settings/
 │   │
 │   ├── src/
-│   │   ├── components/
-│   │   │   ├── ui/                   # Button, Card, Chip, Input, Toggle, DemoBadge
-│   │   │   ├── layout/               # Screen, ScreenHeader (with Quick Exit), EmptyState
-│   │   │   └── features/             # EvidenceCard, StepCard, CaseStatusPill, FingerprintAnimation
-│   │   ├── theme/                    # colors, typography, spacing, radius
-│   │   ├── i18n/
-│   │   │   └── locales/              # en.json, si.json, ta.json
-│   │   ├── db/                       # Schema, migrations, repositories
-│   │   ├── store/                    # Zustand stores
-│   │   ├── services/                 # hashing, threatAnalyzer, complaintPack, quickExit, auth, speech
-│   │   ├── data/                     # Fictional sample data only
-│   │   ├── hooks/
-│   │   ├── utils/
+│   │   ├── components/               # ui/, layout/, features/
+│   │   ├── theme/                    # colours, typography, spacing, radius, shadows
+│   │   ├── i18n/                     # i18next setup, language switch, locales/en|si|ta.json
+│   │   ├── db/                       # schema, migrations, SQLite/SQLCipher client, repositories
+│   │   ├── store/                    # Zustand: auth, data, profile
+│   │   ├── services/                 # auth, attachments, fileVault, report, exportReport,
+│   │   │                             # threatAnalyzer, quickExit, lockGuard, secureStorage
+│   │   ├── hooks/                    # useQuickExit, useScreenPrivacy, useReportExport
+│   │   ├── data/                     # helplines, lessons, guides, labels, demo data
+│   │   ├── utils/                    # phone numbers, reaching out, dialogs, formatting
 │   │   └── types/
-│   │
-│   └── assets/
-│       ├── fonts/                    # Noto Sans, Noto Sans Sinhala, Noto Sans Tamil
-│       ├── illustrations/
-│       └── lottie/
+│   ├── assets/                       # images (icon, splash), icons (Figma SVGs), fonts
+│   ├── app.json                      # Expo config (name "Sevana", plugins, icons)
+│   └── eas.json                      # Build profiles
 │
-└── partner-dashboard/                # Planned; not started
+└── partner-dashboard/                # Vite + React web dashboard (see its README)
 ```
 
-### How the structure maps to the primary flow
-
-| Proposal step | Where it lives |
-|---|---|
-| 1. Safe launch | `app/index.tsx`, `app/lock.tsx`, `app/(onboarding)/` |
-| 2. Quick check | `app/quick-check/[step].tsx` |
-| 3. Evidence vault | `app/(tabs)/evidence/` |
-| 4. Fingerprint | `app/(tabs)/evidence/fingerprint.tsx` |
-| 5. Action pack | `app/(tabs)/action-plan/` |
-| 6. Trusted adult | `app/(tabs)/support/trusted-circle/` |
-| 7. Progress and support | `action-plan/cases/`, `support/resources.tsx` |
-
-Quick Exit is part of `ScreenHeader`, so it appears on every screen and
-leads to `app/neutral.tsx`.
+Platform-specific files use the `.web.ts` suffix (for example
+`db/client.web.ts`), so the web preview uses localStorage instead of
+SQLite and the browser's print dialog instead of the share sheet.
 
 ## Getting Started
 
-### Prerequisites
+### Install the app (no setup needed)
 
--   Node.js (LTS) and npm.
--   The **Expo Go** app on an Android phone, or an Android emulator.
+Download and install the latest Android APK from the EAS build page of
+the project (`@sahas_20/hashguard`). If Android warns about unknown
+apps, allow installs from your browser for that file.
 
-### 1. Clone the repository
+### Run from source
 
-``` bash
-git clone <YOUR_REPOSITORY_URL>
-cd hashguard/mobile-app
-```
-
-### 2. Install dependencies
+Prerequisites: Node.js (LTS) and npm, and the **Expo Go** app on an
+Android phone or an emulator.
 
 ``` bash
+git clone https://github.com/Sahas-sass/HashGuard.git
+cd HashGuard/mobile-app
 npm install
+npx expo start          # scan the QR code with Expo Go, or press "a" / "w"
 ```
 
-### 3. Run the application
+In Expo Go, database encryption is not available (Settings shows
+"Off"), and shaking the phone also opens Expo's developer menu. Both
+work correctly in an installed build.
+
+### Tests
 
 ``` bash
-npx expo start
+npx tsc --noEmit        # type check
+npx jest                # 121 unit tests
 ```
 
-Scan the QR code with Expo Go, or press `a` to open an Android emulator.
+The tests cover the PIN and emergency PIN rules, auto-lock timing, the
+SQLite and SQLCipher clients (with a real SQLite engine), the data
+stores, PDF report HTML, the threat analyzer (with messages in every
+supported language, plus harmless ones), phone-number parsing, shake
+detection, and that every English text exists in Sinhala and Tamil.
 
-### 4. Build an Android APK (optional)
+### Build an Android APK
 
 ``` bash
-npx eas build --platform android --profile preview
+npx eas-cli login
+npx eas-cli build --platform android --profile preview      # installable APK
+npx eas-cli build --platform android --profile production   # Play Store bundle (AAB)
 ```
 
-### 5. Configure environment variables
+### Partner dashboard
 
-The prototype needs no secrets. If environment variables are added
-later, provide a safe `.env.example`. Never commit API keys,
-credentials, personal data, or production secrets.
+``` bash
+cd ../partner-dashboard
+npm install
+npm run dev             # http://localhost:5173 (any email and password)
+```
 
-### 6. Use demonstration data
+### Environment variables
 
-Use fictional, non-graphic sample data from `src/data/`. Do not use
-real private messages, identifying details, or sensitive images in
-screenshots, tests, or demonstrations.
-
+The app needs no secrets or environment variables. Never commit API
+keys, credentials, personal data or signing keys.
 
 ## Demonstration Guide
 
-A short demonstration video can follow this sequence:
+1.  Install the APK, go through onboarding and set a PIN.
+2.  **Settings → Load demo data** so every screen has fictional content.
+3.  Show Home, the Quick Safety Check and the Threat Assistant with a
+    fictional threatening message (try one in Sinhala or Tamil too).
+4.  Add a record with a harmless photo, show its fingerprint, then
+    export a PDF.
+5.  Show the Report pack, Cases, Trusted Circle (SMS / WhatsApp) and the
+    helplines.
+6.  Show the security features: shake for Quick Exit, the emergency PIN,
+    screenshot blocking and storage encryption "On".
+7.  Switch language to Sinhala or Tamil.
+8.  Briefly show the partner dashboard.
 
-1.  Introduce the problem of image-based abuse and the difficulty of
-    safely preserving information and reporting it.
-2.  Introduce HashGuard and its privacy-first approach.
-3.  Show the compact Home screen and main navigation.
-4.  Demonstrate the Evidence Vault and explain the on-device
-    fingerprinting concept.
-5.  Show the Evidence Timeline.
-6.  Demonstrate the text-only Threat Assistant with a fictional message.
-7.  Show the Privacy Check-up.
-8.  Walk through the Safety Action Plan, Reporting Hub, complaint
-    preview, and Case Tracker.
-9.  Demonstrate the Trusted Circle, Support Resources, and Learning Hub.
-10. Briefly introduce the partner web dashboard.
-11. Close with the project's goal of making digital safety support more
-    accessible and privacy-focused.
-
-Clearly distinguish implemented interactions from simulated workflows
-during the demonstration.
+Always use fictional, non-graphic content in demonstrations.
 
 ## Future Roadmap
 
-The following roadmap describes possible future work. It is not a claim
-that these capabilities are already available.
+### Done
 
-### Phase 1 --- Prototype refinement
+-   All main mobile journeys, in three languages.
+-   Real PIN, lock, emergency PIN and auto-lock.
+-   Encrypted database and photos; screenshot blocking.
+-   Evidence with photos, fingerprints and PDF reports.
+-   Messaging trusted contacts and verified helplines.
+-   Installable Android build with app icon.
 
--   Complete the main mobile user journeys.
--   Improve navigation consistency and interaction feedback.
--   Test the prototype with fictional data.
--   Review language, accessibility, and visual clarity.
--   Document which features are simulated.
+### Next
 
-### Phase 2 --- Technical validation
+-   Encrypted backup and restore.
+-   Screen-reader and low-end-device testing.
+-   Native-speaker review of Sinhala and Tamil texts and threat phrases.
+-   Confirm the remaining helpline numbers.
+-   Automated end-to-end tests (for example Maestro).
 
--   Define a safe on-device processing architecture.
--   Evaluate suitable fingerprinting methods with qualified specialists.
--   Design secure local evidence records and integrity checks.
--   Assess offline storage and synchronisation behaviour.
--   Define a minimal backend data model.
--   Conduct privacy and threat modelling.
+### Later
 
-### Phase 3 --- Partner and reporting workflows
-
--   Consult relevant local support and child-protection organisations.
--   Validate reporting routes and complaint formats.
--   Establish formal platform and partner integration requirements.
--   Define dashboard access roles and aggregate-data safeguards.
--   Establish procedures for maintaining support-resource information.
-
-### Phase 4 --- Controlled pilot
-
--   Obtain legal, safeguarding, and security review.
--   Conduct usability testing with appropriate ethical safeguards.
--   Test on lower-end Android devices and weak connections.
--   Validate Sinhala, Tamil, and English content.
--   Run a limited, supervised pilot with qualified partner
-    organisations.
-
-### Phase 5 --- Evaluation and improvement
-
--   Measure usability and task completion.
--   Evaluate whether users understand the guidance.
--   Review privacy and security incidents.
--   Improve accessibility and support pathways.
--   Expand only when the required safeguards and partnerships are in
-    place.
+-   Evaluate perceptual hashing (for example PDQ) with specialists.
+-   Privacy-preserving way to share a case with a partner organisation
+    (for example an encrypted case file the person hands over).
+-   Consult local support and child-protection organisations; validate
+    reporting routes and report formats.
+-   Legal, safeguarding and security review, then a supervised pilot.
 
 ## Responsible Deployment
 
@@ -1020,12 +874,13 @@ Danulya
 
 ## Project Status
 
--   **Status:** Prototype / design concept
--   **Primary experience:** Mobile application
--   **Secondary experience:** Authorised partner web dashboard
--   **Demonstration data:** Fictional sample data only
--   **Production readiness:** Not production-ready; technical, legal,
-    privacy, security, and safeguarding validation are required.
+-   **Status:** Working prototype. The mobile app is feature-complete
+    for demonstration and installable as an Android APK.
+-   **Primary experience:** Mobile application (Sinhala, Tamil, English).
+-   **Secondary experience:** Partner web dashboard (frontend, fictional data).
+-   **Demonstration data:** Fictional sample data only.
+-   **Production readiness:** Not production-ready. Native-speaker,
+    legal, privacy, security and safeguarding review are still required.
 
 ------------------------------------------------------------------------
 
