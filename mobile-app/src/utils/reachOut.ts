@@ -5,10 +5,12 @@ import * as SMS from 'expo-sms';
 import { Linking, Platform } from 'react-native';
 
 import { whatsappDigits } from './phone';
+import { allowLeaving } from '@/services/lockGuard';
 
 export async function callNumber(number: string): Promise<boolean> {
   const url = `tel:${number.replace(/[^\d+]/g, '')}`;
   try {
+    allowLeaving();
     await Linking.openURL(url);
     return true;
   } catch {
@@ -19,6 +21,7 @@ export async function callNumber(number: string): Promise<boolean> {
 /** Opens the SMS app with a draft. Returns false if SMS is not available. */
 export async function openSms(text: string, phone?: string | null): Promise<boolean> {
   if (Platform.OS === 'web' || !(await SMS.isAvailableAsync())) return false;
+  allowLeaving();
   await SMS.sendSMSAsync(phone ? [phone] : [], text);
   return true;
 }
@@ -27,6 +30,7 @@ export async function openSms(text: string, phone?: string | null): Promise<bool
 export async function openWhatsApp(text: string, phone?: string | null): Promise<boolean> {
   const base = phone ? `https://wa.me/${whatsappDigits(phone)}` : 'https://wa.me/';
   try {
+    allowLeaving();
     await Linking.openURL(`${base}?text=${encodeURIComponent(text)}`);
     return true;
   } catch {
@@ -36,6 +40,7 @@ export async function openWhatsApp(text: string, phone?: string | null): Promise
 
 export async function openEmail(address: string, subject?: string): Promise<boolean> {
   try {
+    allowLeaving();
     await Linking.openURL(`mailto:${address}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`);
     return true;
   } catch {
@@ -45,6 +50,7 @@ export async function openEmail(address: string, subject?: string): Promise<bool
 
 export async function openLink(url: string): Promise<boolean> {
   try {
+    allowLeaving();
     await Linking.openURL(url);
     return true;
   } catch {

@@ -106,11 +106,53 @@ describe('verifyPin', () => {
 
 describe('preferences', () => {
   it('defaults to not onboarded with app lock on and biometrics off', async () => {
-    expect(await auth.getPrefs()).toEqual({ onboarded: false, appLock: true, biometrics: false, quickExit: true, blockScreenshots: true });
+    expect(await auth.getPrefs()).toEqual({ onboarded: false, appLock: true, biometrics: false, quickExit: true, blockScreenshots: true, lockAfterMs: 0 });
   });
 
   it('round-trips saved preferences', async () => {
-    await auth.savePrefs({ onboarded: true, appLock: false, biometrics: true, quickExit: false, blockScreenshots: false });
-    expect(await auth.getPrefs()).toEqual({ onboarded: true, appLock: false, biometrics: true, quickExit: false, blockScreenshots: false });
+    await auth.savePrefs({ onboarded: true, appLock: false, biometrics: true, quickExit: false, blockScreenshots: false, lockAfterMs: 60000 });
+    expect(await auth.getPrefs()).toEqual({ onboarded: true, appLock: false, biometrics: true, quickExit: false, blockScreenshots: false, lockAfterMs: 60000 });
+  });
+});
+
+describe('emergency PIN', () => {
+  it('unlocks as an emergency, with its action, and resets failed attempts', async () => {
+    await auth.savePin('2580');
+    await auth.saveDuressPin('1111', 'decoy');
+    await auth.verifyPin('9999');
+    expect(await auth.verifyPin('1111')).toEqual({ ok: true, duress: 'decoy' });
+    expect((await auth.getAttempts()).failed).toBe(0);
+    expect(await auth.verifyPin('2580')).toEqual({ ok: true });
+  });
+
+  it('is ignored when only the main PIN may be used', async () => {
+    await auth.savePin('2580');
+    await auth.saveDuressPin('1111', 'wipe');
+    expect((await auth.verifyPin('1111', { mainOnly: true })).ok).toBe(false);
+  });
+
+  it('must differ from the main PIN and have the same length', async () => {
+    await auth.savePin('2580');
+    await expect(auth.saveDuressPin('2580', 'decoy')).rejects.toThrow('same-as-main');
+    await expect(auth.saveDuressPin('123456', 'decoy')).rejects.toThrow('wrong-length');
+    await auth.saveDuressPin('1111', 'decoy');
+    await expect(auth.savePin('1111')).rejects.toThrow('same-as-emergency');
+  });
+
+  it('is never stored as plain digits', async () => {
+    await auth.savePin('2580');
+    await auth.saveDuressPin('1357', 'wipe');
+    expect([...mockStore.values()].join(' ')).not.toContain('1357');
+    expect(await auth.getDuress()).toBe('wipe');
+  });
+
+  it('is turned off when the main PIN changes length, and with the main PIN', async () => {
+    await auth.savePin('2580');
+    await auth.saveDuressPin('1111', 'decoy');
+    await auth.savePin('258036');
+    expect(await auth.getDuress()).toBeNull();
+    await auth.saveDuressPin('111111', 'decoy');
+    await auth.removePin();
+    expect(await auth.getDuress()).toBeNull();
   });
 });

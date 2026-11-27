@@ -7,7 +7,6 @@ import { StyleSheet, Text } from 'react-native';
 
 import RowArrow from '../../../assets/icons/row-arrow.svg';
 import AboutIcon from '../../../assets/icons/settings-about.svg';
-import BellIcon from '../../../assets/icons/settings-bell.svg';
 import EyeOffIcon from '../../../assets/icons/settings-eye-off.svg';
 import LanguageIcon from '../../../assets/icons/settings-language.svg';
 import LockIcon from '../../../assets/icons/settings-lock.svg';
@@ -27,6 +26,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useProfileStore } from '@/store/useProfileStore';
 import { useDataStore } from '@/store/useDataStore';
 import { confirm, notice } from '@/utils/confirm';
+import { lockAfterLabel } from '@/utils/lockLabel';
 import { colors, spacing, textStyle } from '@/theme';
 
 export default function SettingsScreen() {
@@ -38,6 +38,8 @@ export default function SettingsScreen() {
   const setBiometrics = useAuthStore((s) => s.setBiometrics);
   const setQuickExit = useAuthStore((s) => s.setQuickExit);
   const setBlockScreenshots = useAuthStore((s) => s.setBlockScreenshots);
+  const duress = useAuthStore((s) => s.duress);
+  const duressSession = useAuthStore((s) => s.duressSession);
   const [encrypted, setEncrypted] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -80,7 +82,6 @@ export default function SettingsScreen() {
     if (on && !hasPin) router.push({ pathname: '/set-pin', params: { mode: 'change' } });
     else setAppLock(on);
   };
-  const [privateNotifications, setPrivateNotifications] = useState(true);
 
   return (
     <TabScreen>
@@ -114,6 +115,24 @@ export default function SettingsScreen() {
         />
         {hasPin ? (
           <ListRow
+            title={t('settings.autoLock')}
+            subtitle={lockAfterLabel((k) => t(k), prefs.lockAfterMs)}
+            icon={<LockIcon />}
+            right={<RowArrow />}
+            onPress={() => router.push('/auto-lock')}
+          />
+        ) : null}
+        {hasPin && !duressSession ? (
+          <ListRow
+            title={t('settings.emergencyPin')}
+            subtitle={duress === 'wipe' ? t('settings.emergencyWipe') : duress === 'decoy' ? t('settings.emergencyDecoy') : t('settings.emergencyOff')}
+            icon={<EyeOffIcon />}
+            right={<RowArrow />}
+            onPress={() => router.push('/emergency-pin')}
+          />
+        ) : null}
+        {hasPin ? (
+          <ListRow
             title={t('settings.fingerprint')}
             subtitle={biometricsAvailable ? t('settings.fingerprintSub') : t('settings.fingerprintUnavailable')}
             icon={<LockIcon />}
@@ -142,18 +161,6 @@ export default function SettingsScreen() {
               value={prefs.blockScreenshots}
               onValueChange={setBlockScreenshots}
               accessibilityLabel={t('settings.blockScreenshots')}
-            />
-          }
-        />
-        <ListRow
-          title={t('settings.privateNotifications')}
-          subtitle={t('settings.privateNotificationsSub')}
-          icon={<BellIcon />}
-          right={
-            <Toggle
-              value={privateNotifications}
-              onValueChange={setPrivateNotifications}
-              accessibilityLabel={t('settings.privateNotifications')}
             />
           }
         />

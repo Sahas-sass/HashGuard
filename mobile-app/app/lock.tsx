@@ -68,7 +68,15 @@ export default function LockScreen() {
     if (pin.length !== pinLength) return;
     let cancelled = false;
     verify(pin).then((result) => {
-      if (cancelled || result.ok) return;
+      if (cancelled) return;
+      if (result.ok) {
+        // Emergency PIN (decoy): show the harmless Notes screen, still locked.
+        if (result.duress === 'decoy') {
+          setPin('');
+          router.replace('/neutral');
+        }
+        return;
+      }
       setPin('');
       if (result.reason === 'locked') {
         setLockedUntil(Date.now() + result.retryInMs);

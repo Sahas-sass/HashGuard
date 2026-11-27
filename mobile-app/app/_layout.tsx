@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 
 import { useQuickExit } from '@/hooks/useQuickExit';
 import { useScreenPrivacy } from '@/hooks/useScreenPrivacy';
+import { shouldLock, takeLeaveAllowance } from '@/services/lockGuard';
 import '@/i18n';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDataStore } from '@/store/useDataStore';
@@ -22,7 +23,6 @@ SplashScreen.preventAutoHideAsync();
 const PUBLIC_ROOTS = new Set(['', 'index', 'lock', 'neutral', '(onboarding)']);
 
 /** Lock again if the app was away for longer than this. */
-const BACKGROUND_GRACE_MS = 5_000;
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(appFonts);
@@ -53,15 +53,21 @@ export default function RootLayout() {
     if (fontsLoaded || fontError) SplashScreen.hideAsync();
   }, [fontsLoaded, fontError]);
 
-  // Re-lock when coming back after a while (the app switcher also shows a
-  // snapshot, so we lock on the way out only after the grace period).
+  // Re-lock after being in the background longer than the auto-lock
+  // setting. Leaving on purpose (photo picker, share sheet, SMS…) is allowed
+  // for up to 10 minutes; see services/lockGuard.ts.
+  const leaveAllowed = useRef(false);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
-      if (next === 'background') leftAt.current = Date.now();
+      if (next === 'background') {
+        leftAt.current = Date.now();
+        leaveAllowed.current = takeLeaveAllowance();
+      }
       if (next === 'active' && leftAt.current !== null) {
         const away = Date.now() - leftAt.current;
         leftAt.current = null;
-        if (away > BACKGROUND_GRACE_MS) lock();
+        const { lockAfterMs } = useAuthStore.getState().prefs;
+        if (shouldLock(away, lockAfterMs, leaveAllowed.current)) lock();
       }
     });
     return () => sub.remove();

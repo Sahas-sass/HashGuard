@@ -17,6 +17,8 @@ export type PinLength = (typeof PIN_LENGTHS)[number];
 export const DEFAULT_PIN_LENGTH: PinLength = 4;
 const PIN_KEY = 'hg.pin.v1';
 const ATTEMPTS_KEY = 'hg.pin.attempts.v1';
+/** Emergency (duress) PIN: unlocking with it opens Notes or wipes the data. */
+const DURESS_KEY = 'hg.pin.duress.v1';
 const PREFS_KEY = 'hg.auth.prefs.v1';
 
 /** Wrong PINs allowed before a temporary lockout. */
@@ -24,6 +26,10 @@ export const MAX_ATTEMPTS = 5;
 const BASE_LOCKOUT_MS = 30_000;
 
 type StoredPin = { salt: string; hash: string; length?: PinLength };
+
+/** What the emergency PIN does: open the Notes screen, or wipe all data. */
+export type DuressAction = 'decoy' | 'wipe';
+type StoredDuress = StoredPin & { action: DuressAction };
 type Attempts = { failed: number; lockoutUntil: number; rounds: number };
 
 export type AuthPrefs = {
@@ -37,9 +43,14 @@ export type AuthPrefs = {
   quickExit: boolean;
   /** Hide the app from screenshots, recordings and the recent-apps view. */
   blockScreenshots: boolean;
+  /** How long the app may be in the background before it locks (0 = immediately). */
+  lockAfterMs: number;
 };
 
-export const defaultPrefs: AuthPrefs = { onboarded: false, appLock: true, biometrics: false, quickExit: true, blockScreenshots: true };
+/** Choices offered for auto-lock. */
+export const LOCK_AFTER_OPTIONS = [0, 60_000, 300_000] as const;
+
+export const defaultPrefs: AuthPrefs = { onboarded: false, appLock: true, biometrics: false, quickExit: true, blockScreenshots: true, lockAfterMs: 0 };
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -74,6 +85,13 @@ export async function getPinLength(): Promise<PinLength> {
 
 export async function savePin(pin: string): Promise<void> {
   if (!isValidPin(pin)) throw new Error('PIN must be 4 or 6 digits');
+  const duress = await getJSON<StoredDuress>(DURESS_KEY);
+  if (duress) {
+    if (safeEqual(await hashPin(pin, duress.salt), duress.hash)) throw new Error('same-as-emergency');
+    // The keypad shows the main PIN's length, so an emergency PIN of another
+    // length could never be typed. Turn it off rather than leave it broken.
+    if ((duress.length ?? DEFAULT_PIN_LENGTH) !== pin.length) await removeItem(DURESS_KEY);
+  }
   const salt = toHex(Crypto.getRandomBytes(16));
   await setJSON(PIN_KEY, { salt, hash: await hashPin(pin, salt), length: pin.length as PinLength } satisfies StoredPin);
   await resetAttempts();
@@ -81,24 +99,38 @@ export async function savePin(pin: string): Promise<void> {
 
 export async function removePin(): Promise<void> {
   await removeItem(PIN_KEY);
+  await removeItem(DURESS_KEY);
   await resetAttempts();
 }
 
 export type VerifyResult =
-  | { ok: true }
+  | { ok: true; duress?: DuressAction }
   | { ok: false; reason: 'wrong'; attemptsLeft: number }
   | { ok: false; reason: 'locked'; retryInMs: number };
 
-/** Checks a PIN, counting failures and applying the lockout. */
-export async function verifyPin(pin: string): Promise<VerifyResult> {
+/**
+ * Checks a PIN, counting failures and applying the lockout.
+ * The emergency PIN also counts as a success, reported as `duress`, unless
+ * `mainOnly` is set (used when confirming the current PIN in Settings).
+ * Both hashes are always computed so timing does not reveal which matched.
+ */
+export async function verifyPin(pin: string, options: { mainOnly?: boolean } = {}): Promise<VerifyResult> {
   const attempts = await getAttempts();
   const now = Date.now();
   if (attempts.lockoutUntil > now) return { ok: false, reason: 'locked', retryInMs: attempts.lockoutUntil - now };
 
   const stored = await getJSON<StoredPin>(PIN_KEY);
-  if (stored && isValidPin(pin) && safeEqual(await hashPin(pin, stored.salt), stored.hash)) {
+  const duress = options.mainOnly ? null : await getJSON<StoredDuress>(DURESS_KEY);
+  const valid = isValidPin(pin);
+  const mainOk = Boolean(stored && valid && safeEqual(await hashPin(pin, stored.salt), stored.hash));
+  const duressOk = Boolean(duress && valid && safeEqual(await hashPin(pin, duress.salt), duress.hash));
+  if (mainOk) {
     await resetAttempts();
     return { ok: true };
+  }
+  if (duressOk && duress) {
+    await resetAttempts();
+    return { ok: true, duress: duress.action };
   }
 
   const failed = attempts.failed + 1;
@@ -118,6 +150,30 @@ export async function getAttempts(): Promise<Attempts> {
 
 async function resetAttempts(): Promise<void> {
   await setJSON(ATTEMPTS_KEY, { failed: 0, lockoutUntil: 0, rounds: 0 } satisfies Attempts);
+}
+
+/* ---------- Emergency PIN ---------- */
+
+/** The emergency PIN's action, or null when none is set. */
+export async function getDuress(): Promise<DuressAction | null> {
+  return (await getJSON<StoredDuress>(DURESS_KEY))?.action ?? null;
+}
+
+/**
+ * Saves the emergency PIN. It must have the same length as the main PIN
+ * (the keypad shows that length) and must not be the main PIN.
+ */
+export async function saveDuressPin(pin: string, action: DuressAction): Promise<void> {
+  const main = await getJSON<StoredPin>(PIN_KEY);
+  if (!main) throw new Error('no-main-pin');
+  if (!isValidPin(pin) || pin.length !== (main.length ?? DEFAULT_PIN_LENGTH)) throw new Error('wrong-length');
+  if (safeEqual(await hashPin(pin, main.salt), main.hash)) throw new Error('same-as-main');
+  const salt = toHex(Crypto.getRandomBytes(16));
+  await setJSON(DURESS_KEY, { salt, hash: await hashPin(pin, salt), length: pin.length as PinLength, action } satisfies StoredDuress);
+}
+
+export async function removeDuressPin(): Promise<void> {
+  await removeItem(DURESS_KEY);
 }
 
 /* ---------- Preferences ---------- */

@@ -10,6 +10,8 @@ import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
+import { allowLeaving } from './lockGuard';
+
 export async function sharePdf(html: string, fileName: string, dialogTitle: string): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device');
   const { uri, base64 } = await Print.printToFileAsync({ html, base64: true });
@@ -20,6 +22,7 @@ export async function sharePdf(html: string, fileName: string, dialogTitle: stri
   try {
     if (named.exists) named.delete();
     await named.write(base64, { encoding: 'base64' });
+    allowLeaving();
     await Sharing.shareAsync(named.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle });
   } finally {
     if (named.exists) named.delete();

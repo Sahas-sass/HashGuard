@@ -12,6 +12,7 @@ import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 
 import * as vault from './fileVault';
+import { allowLeaving } from './lockGuard';
 import { getItem, setItem } from './secureStorage';
 import type { Attachment } from '@/types';
 import { newId } from '@/utils/format';
@@ -74,6 +75,7 @@ const pickerOptions: ImagePicker.ImagePickerOptions = {
 
 /** Opens the system photo picker. Returns [] if the person cancels. */
 export async function pickPhotos(limit = 5): Promise<PickedPhoto[]> {
+  allowLeaving();
   const result = await ImagePicker.launchImageLibraryAsync({
     ...pickerOptions,
     allowsMultipleSelection: limit > 1,
@@ -87,6 +89,7 @@ export async function pickPhotos(limit = 5): Promise<PickedPhoto[]> {
 export async function takePhoto(): Promise<PickedPhoto | null> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
   if (!permission.granted) throw new Error('camera-denied');
+  allowLeaving();
   const result = await ImagePicker.launchCameraAsync(pickerOptions);
   if (result.canceled || !result.assets[0]) return null;
   return inspect(result.assets[0]);

@@ -27,7 +27,7 @@ export default function SetPinScreen() {
   const { t } = useTranslation();
   const hasPin = useAuthStore((s) => s.hasPin);
   const savedLength = useAuthStore((s) => s.pinLength);
-  const verify = useAuthStore((s) => s.verify);
+  const verifyMain = useAuthStore((s) => s.verifyMain);
   const createPin = useAuthStore((s) => s.createPin);
   const skipPin = useAuthStore((s) => s.skipPin);
 
@@ -49,7 +49,7 @@ export default function SetPinScreen() {
 
     const run = async () => {
       if (step === 'current') {
-        const result = await verify(entered);
+        const result = await verifyMain(entered);
         if (cancelled) return;
         setPin('');
         if (result.ok) {
@@ -79,7 +79,17 @@ export default function SetPinScreen() {
       }
       saving.current = true;
       setBusy(true);
-      await createPin(entered);
+      try {
+        await createPin(entered);
+      } catch (e) {
+        saving.current = false;
+        setBusy(false);
+        setFirst('');
+        setPin('');
+        setStep('new');
+        setError(e instanceof Error && e.message === 'same-as-emergency' ? t('setPin.sameAsEmergency') : t('setPin.mismatch'));
+        return;
+      }
       if (changing) router.back();
       else router.replace('/home');
     };
@@ -90,7 +100,7 @@ export default function SetPinScreen() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [pin, length, step, first, changing, verify, createPin, t]);
+  }, [pin, length, step, first, changing, verifyMain, createPin, t]);
 
   const skip = async () => {
     await skipPin();

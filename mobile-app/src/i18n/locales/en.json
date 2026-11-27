@@ -50,7 +50,8 @@
     "note": "Your PIN is never stored. Only a scrambled fingerprint of it is kept in this phone’s secure storage.",
     "skip": "Skip for now",
     "use6": "Use a 6-digit PIN instead",
-    "use4": "Use a 4-digit PIN instead"
+    "use4": "Use a 4-digit PIN instead",
+    "sameAsEmergency": "That is your emergency PIN. Choose a different PIN."
   },
   "lock": {
     "eyebrow": "A private space for you",
@@ -126,8 +127,6 @@
     "fingerprintUnavailable": "Not set up on this device",
     "quickExit": "Quick Exit",
     "quickExitSub": "Shake the phone to open a harmless screen",
-    "privateNotifications": "Private notifications",
-    "privateNotificationsSub": "Hide sensitive details",
     "tryQuickExit": "Try Quick Exit",
     "tryQuickExitSub": "Hold “Notes” to come back",
     "language": "Language",
@@ -156,7 +155,12 @@
     "encryptionOn": "On",
     "encryptionOff": "Off",
     "encryptionOnSub": "Your records are encrypted on this phone",
-    "encryptionOffSub": "Only available in the installed app, not in Expo Go or the web preview"
+    "encryptionOffSub": "Only available in the installed app, not in Expo Go or the web preview",
+    "autoLock": "Auto-lock",
+    "emergencyPin": "Emergency PIN",
+    "emergencyOff": "Off",
+    "emergencyDecoy": "On · opens Notes",
+    "emergencyWipe": "On · deletes data"
   },
   "quickCheck": {
     "title": "Quick Safety Check",
@@ -344,5 +348,38 @@
     "textConcern": "I am reporting repeated unwanted online contact.",
     "textRecords": "Evidence records (stored privately on my device):",
     "textRequest": "I would like this content reviewed and removed."
+  },
+  "autoLock": {
+    "title": "Auto-lock",
+    "subtitle": "When to ask for your PIN again",
+    "immediately": "Immediately",
+    "oneMinute": "After 1 minute",
+    "fiveMinutes": "After 5 minutes",
+    "note": "Choosing a photo, sharing a report or opening SMS, WhatsApp or the dialer from HashGuard will not lock it straight away, but it still locks if you are away for 10 minutes."
+  },
+  "emergency": {
+    "title": "Emergency PIN",
+    "subtitle": "If someone makes you unlock the app",
+    "explain": "Set a second PIN. If someone forces you to open HashGuard, enter this PIN instead of your real one. It looks the same on the lock screen.",
+    "whatHappens": "When the emergency PIN is used",
+    "decoyTitle": "Open the Notes screen",
+    "decoyBody": "Shows a plain shopping list. HashGuard stays locked and your records stay safe.",
+    "wipeTitle": "Delete everything",
+    "wipeBody": "Quietly deletes all records, photos, contacts and your profile, then opens an empty app.",
+    "wipeWarning": "Deleted data cannot be recovered. Only choose this if losing your records is safer than someone seeing them.",
+    "decoyShort": "Opens Notes",
+    "wipeShort": "Deletes everything",
+    "set": "Set emergency PIN",
+    "change": "Change emergency PIN",
+    "turnOff": "Turn off emergency PIN",
+    "promptNew_one": "Choose a {{count}}-digit emergency PIN",
+    "promptNew_other": "Choose a {{count}}-digit emergency PIN",
+    "mustDiffer": "It must be different from your main PIN.",
+    "sameAsMain": "That is your main PIN. Choose a different one.",
+    "failed": "Could not save the emergency PIN. Please try again.",
+    "needPin": "Set a main PIN first. The emergency PIN works alongside it.",
+    "offTitle": "Turn off emergency PIN?",
+    "offBody": "Only your main PIN will unlock HashGuard.",
+    "offConfirm": "Turn off"
   }
 }
