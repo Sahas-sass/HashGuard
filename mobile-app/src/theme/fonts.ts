@@ -1,10 +1,13 @@
 // Font map passed to `useFonts` in the root layout.
+// English uses Manrope (from the Figma file). Manrope has no Sinhala or
+// Tamil glyphs, so those languages use Noto Sans Sinhala / Tamil.
 import {
-  NotoSans_400Regular,
-  NotoSans_500Medium,
-  NotoSans_600SemiBold,
-  NotoSans_700Bold,
-} from '@expo-google-fonts/noto-sans';
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+} from '@expo-google-fonts/manrope';
 import {
   NotoSansSinhala_400Regular,
   NotoSansSinhala_500Medium,
@@ -19,10 +22,11 @@ import {
 } from '@expo-google-fonts/noto-sans-tamil';
 
 export const appFonts = {
-  NotoSans_400Regular,
-  NotoSans_500Medium,
-  NotoSans_600SemiBold,
-  NotoSans_700Bold,
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
   NotoSansSinhala_400Regular,
   NotoSansSinhala_500Medium,
   NotoSansSinhala_600SemiBold,
