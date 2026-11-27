@@ -1,5 +1,6 @@
 // Lesson reader. Not in Figma; uses the Learning card styling.
 import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import BookIcon from '../../../../assets/icons/lesson-book.svg';
@@ -12,20 +13,21 @@ import { lessons } from '@/data/lessons';
 import { colors, radius, spacing, textStyle } from '@/theme';
 
 export default function LessonScreen() {
+  const { t } = useTranslation();
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const lesson = lessons.find((l) => l.id === lessonId);
 
   if (!lesson) {
     return (
       <TabScreen>
-        <ScreenHeader title="Lesson not found" onBack />
+        <ScreenHeader title={t('learn.notFound')} onBack />
       </TabScreen>
     );
   }
 
   return (
     <TabScreen>
-      <ScreenHeader title={lesson.title} subtitle={`${lesson.minutes} min read`} onBack />
+      <ScreenHeader title={lesson.title} subtitle={t('learn.minutes', { count: lesson.minutes })} onBack />
 
       <GradientView colors={['#F9E2EE', '#E5D9FB']} angle={131} style={styles.banner}>
         <BookIcon />
@@ -42,7 +44,7 @@ export default function LessonScreen() {
 
       <Button
         variant="cta"
-        label="Check what you learned"
+        label={t('learn.checkCta')}
         fullWidth
         onPress={() => router.push({ pathname: '/support/learn/quiz', params: { lessonId: lesson.id } })}
         style={styles.cta}

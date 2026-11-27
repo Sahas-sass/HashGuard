@@ -16,7 +16,6 @@ import { GradientView } from '@/components/ui/GradientView';
 import { Toast } from '@/components/ui/Toast';
 import { useDataStore } from '@/store/useDataStore';
 import { isSample } from '@/data/demo';
-import i18n from '@/i18n';
 import { formatPhone } from '@/utils/phone';
 import { callNumber } from '@/utils/reachOut';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
@@ -42,22 +41,22 @@ export default function TrustedCircleScreen() {
         <Pressable
           onPress={prepareMessage}
           accessibilityRole="button"
-          accessibilityLabel="Prepare a message for someone you trust. You choose if and when to send it."
+          accessibilityLabel={`${t('supportHub.heroTitle')} ${t('supportHub.heroBody')}`}
           style={({ pressed }) => [styles.heroWrap, pressed && styles.pressed]}
         >
           <GradientView colors={['#F9DFEA', '#E5D8FB']} angle={163} style={styles.hero}>
             <View style={styles.heroText}>
-              <Text style={styles.eyebrow}>Support is close</Text>
-              <Text style={styles.heroTitle}>Prepare a message for someone you trust.</Text>
-              <Text style={styles.heroBody}>You choose if and when to send it.</Text>
+              <Text style={styles.eyebrow}>{t('supportHub.heroEyebrow')}</Text>
+              <Text style={styles.heroTitle}>{t('supportHub.heroTitle')}</Text>
+              <Text style={styles.heroBody}>{t('supportHub.heroBody')}</Text>
             </View>
             <SupportHeroPeople />
           </GradientView>
         </Pressable>
 
         <SectionTitle
-          title="Trusted contacts"
-          actionLabel="Add contact"
+          title={t('supportHub.contactsTitle')}
+          actionLabel={t('supportHub.addContact')}
           onAction={() => router.push('/support/trusted-circle/add')}
         />
 
@@ -70,10 +69,10 @@ export default function TrustedCircleScreen() {
               <View style={styles.contactText}>
                 <Text style={styles.name}>
                   {c.name}
-                  {isSample(c.id) ? <Text style={styles.sample}>{'  '}{i18n.t('common.sample')}</Text> : null}
+                  {isSample(c.id) ? <Text style={styles.sample}>{'  '}{t('common.sample')}</Text> : null}
                 </Text>
                 <Text style={styles.meta}>
-                  {c.relationship} · Prefers {c.prefers}
+                  {t('supportHub.prefers', { relationship: c.relationship, pref: t(c.prefers === 'Call' ? 'contact.prefCall' : 'contact.prefMessage') })}
                 </Text>
                 {c.phone ? <Text style={styles.meta}>{formatPhone(c.phone)}</Text> : null}
                 <View style={styles.reach}>
@@ -93,16 +92,16 @@ export default function TrustedCircleScreen() {
                   </Pressable>
                 </View>
               </View>
-              <IconButton label={`Edit ${c.name}`} onPress={() => router.push({ pathname: '/support/trusted-circle/add', params: { id: c.id } })}>
+              <IconButton label={t('supportHub.editA11y', { name: c.name })} onPress={() => router.push({ pathname: '/support/trusted-circle/add', params: { id: c.id } })}>
                 <EditIcon />
               </IconButton>
-              <IconButton label={`Remove ${c.name}`} onPress={() => remove(c.id)}>
+              <IconButton label={t('supportHub.removeA11y', { name: c.name })} onPress={() => remove(c.id)}>
                 <TrashIcon />
               </IconButton>
             </Card>
           ))}
           {contacts.length === 0 ? (
-            <Text style={styles.empty}>No trusted contacts yet. Add someone you feel safe with.</Text>
+            <Text style={styles.empty}>{t('supportHub.empty')}</Text>
           ) : null}
         </View>
       </TabScreen>

@@ -70,7 +70,7 @@ export default function AddEvidenceScreen() {
 
   const next = async () => {
     if (step === 3 && description.trim().length === 0) {
-      setToast('Add a short, non-sensitive description');
+      setToast(t('newEvidence.needDesc'));
       return;
     }
     if (step === TOTAL_STEPS) {
@@ -82,7 +82,7 @@ export default function AddEvidenceScreen() {
         router.replace(`/evidence/${record.id}`);
       } catch {
         setSaving(false);
-        setToast('Could not save. Please try again.');
+        setToast(t('newEvidence.saveFailed'));
       }
       return;
     }
@@ -103,26 +103,23 @@ export default function AddEvidenceScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ScreenHeader title="Add Evidence" subtitle={`Step ${step} of ${TOTAL_STEPS}`} onBack={back} />
+        <ScreenHeader title={t('newEvidence.title')} subtitle={t('newEvidence.step', { n: step, total: TOTAL_STEPS })} onBack={back} />
         <View style={styles.progress}>
-          <ProgressBar progress={step / TOTAL_STEPS} label={`Step ${step} of ${TOTAL_STEPS}`} />
+          <ProgressBar progress={step / TOTAL_STEPS} label={t('newEvidence.step', { n: step, total: TOTAL_STEPS })} />
         </View>
 
         {step === 1 && (
           <View style={styles.intro}>
             <HeroTile />
-            <Text style={styles.introTitle}>Create a private record</Text>
-            <Text style={styles.introBody}>
-              Record non-sensitive details only. Original sensitive images remain on your device and are never shown
-              here.
-            </Text>
+            <Text style={styles.introTitle}>{t('newEvidence.introTitle')}</Text>
+            <Text style={styles.introBody}>{t('newEvidence.introBody')}</Text>
           </View>
         )}
 
         {step === 2 && (
           <View style={styles.section}>
             <Text style={styles.question} accessibilityRole="header">
-              What type of record?
+              {t('newEvidence.typeQuestion')}
             </Text>
             <View style={styles.options} accessibilityRole="radiogroup">
               {evidenceTypes.map((t) => {
@@ -148,16 +145,16 @@ export default function AddEvidenceScreen() {
         {step === 3 && (
           <View style={styles.section}>
             <Text style={styles.question} accessibilityRole="header">
-              Add a description
+              {t('newEvidence.descQuestion')}
             </Text>
             <Input
-              label="Non-sensitive description"
-              placeholder="Describe what happened without private details"
+              label={t('newEvidence.descLabel')}
+              placeholder={t('newEvidence.descPlaceholder')}
               value={description}
               onChangeText={setDescription}
               multiline
               tinted
-              hint="Do not include explicit content, passwords, or personal addresses."
+              hint={t('newEvidence.descHint')}
               style={styles.field}
             />
             <Text style={styles.photosTitle}>{t('photos.optional')}</Text>
@@ -175,20 +172,17 @@ export default function AddEvidenceScreen() {
         {step === 4 && (
           <View style={styles.intro}>
             <HeroTile />
-            <Text style={styles.introTitle}>Create a fingerprint</Text>
-            <Text style={styles.introBody}>
-              A fingerprint is a unique code made from this record on your device. It helps show later that the record
-              has not been changed.
-            </Text>
+            <Text style={styles.introTitle}>{t('newEvidence.fpTitle')}</Text>
+            <Text style={styles.introBody}>{t('newEvidence.fpBody')}</Text>
             {fingerprint ? (
               <View style={styles.hashBox}>
-                <Text style={styles.hashLabel}>SHA-256 fingerprint</Text>
+                <Text style={styles.hashLabel}>{t('evidenceDetail.fingerprint')}</Text>
                 <Text style={styles.hash} selectable>
                   {fingerprint}
                 </Text>
               </View>
             ) : (
-              <Button label="Generate fingerprint" variant="secondary" onPress={generateFingerprint} style={styles.generate} />
+              <Button label={t('newEvidence.fpGenerate')} variant="secondary" onPress={generateFingerprint} style={styles.generate} />
             )}
           </View>
         )}
@@ -196,26 +190,26 @@ export default function AddEvidenceScreen() {
         {step === 5 && (
           <View style={styles.section}>
             <Text style={styles.question} accessibilityRole="header">
-              Review and save
+              {t('newEvidence.reviewTitle')}
             </Text>
             <View style={styles.review}>
-              <ReviewRow label="Record type" value={typeLabel} />
-              <ReviewRow label="Description" value={description.trim()} />
+              <ReviewRow label={t('evidenceDetail.type')} value={typeLabel} />
+              <ReviewRow label={t('evidenceDetail.description')} value={description.trim()} />
               <ReviewRow label={t('photos.title')} value={photos.length ? t('photos.count', { count: photos.length }) : t('photos.none')} />
               <ReviewRow
-                label="Fingerprint"
-                value={fingerprint ? `${fingerprint.slice(0, 16)}…` : 'Not created'}
+                label={t('newEvidence.reviewFp')}
+                value={fingerprint ? `${fingerprint.slice(0, 16)}…` : t('evidenceDetail.notCreated')}
               />
-              <ReviewRow label="Stored" value="On this device only" last />
+              <ReviewRow label={t('evidenceDetail.stored')} value={t('evidenceDetail.storedValue')} last />
             </View>
           </View>
         )}
 
         <View style={styles.actions}>
-          {step > 1 && <Button label="Back" variant="secondary" onPress={back} style={styles.actionHalf} />}
+          {step > 1 && <Button label={t('newEvidence.back')} variant="secondary" onPress={back} style={styles.actionHalf} />}
           <Button
             variant="cta"
-            label={step === TOTAL_STEPS ? 'Save record' : 'Continue'}
+            label={step === TOTAL_STEPS ? t('newEvidence.save') : t('common.continue')}
             iconRight={<ArrowRightWhite />}
             onPress={next}
             style={step > 1 ? styles.actionHalf : styles.actionFull}

@@ -1,4 +1,5 @@
 // Safety Plan (Figma: "Action 01"). A checklist of calm next steps.
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import CheckPurple from '../../../assets/icons/check-purple.svg';
@@ -11,6 +12,7 @@ import { useDataStore } from '@/store/useDataStore';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function SafetyPlanScreen() {
+  const { t } = useTranslation();
   // Ticks are saved on the device ("plan:0", "plan:1", …).
   const checked = useDataStore((s) => s.checked);
   const toggleChecked = useDataStore((s) => s.toggleChecked);
@@ -23,8 +25,8 @@ export default function SafetyPlanScreen() {
         <GradientView colors={['#F9DFEC', '#E3D6FB']} angle={135} style={styles.tile}>
           <HeroShield />
         </GradientView>
-        <Text style={styles.title}>Your next steps</Text>
-        <Text style={styles.body}>Choose what feels safe and appropriate. You are always in control.</Text>
+        <Text style={styles.title}>{t('plan.nextTitle')}</Text>
+        <Text style={styles.body}>{t('plan.nextBody')}</Text>
       </View>
 
       <View style={styles.list}>

@@ -1,5 +1,6 @@
 // EvidenceHeader: title, "add" button and the Vault / Timeline switch shared
 // by the two Evidence tab screens.
+import { useTranslation } from 'react-i18next';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -11,21 +12,22 @@ import { colors, spacing } from '@/theme';
 type View_ = 'vault' | 'timeline';
 
 const options = [
-  { value: 'vault', label: 'Evidence Vault' },
-  { value: 'timeline', label: 'Timeline' },
+  { value: 'vault', label: 'evidence.vault' },
+  { value: 'timeline', label: 'evidence.timeline' },
 ] as const;
 
 export function EvidenceHeader({ current }: { current: View_ }) {
+  const { t } = useTranslation();
   return (
     <>
       <ScreenHeader
-        title="Evidence"
-        subtitle="Private records stored on this device"
+        title={t('evidence.title')}
+        subtitle={t('evidence.subtitle')}
         right={
           <Pressable
             onPress={() => router.push('/evidence/new')}
             accessibilityRole="button"
-            accessibilityLabel="Add evidence"
+            accessibilityLabel={t('evidence.add')}
             style={({ pressed }) => [styles.add, pressed && styles.pressed]}
           >
             <AddIcon />
@@ -34,7 +36,7 @@ export function EvidenceHeader({ current }: { current: View_ }) {
       />
       <View style={styles.tabs}>
         <SegmentedTabs
-          options={options}
+          options={options.map((o) => ({ ...o, label: t(o.label) }))}
           value={current}
           onChange={(v) => {
             if (v !== current) router.replace(v === 'vault' ? '/evidence' : '/evidence/timeline');

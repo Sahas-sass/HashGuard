@@ -1,5 +1,6 @@
 // Case details. Not in Figma; uses the record card styling.
 import { router, useLocalSearchParams } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
@@ -14,10 +15,10 @@ import { useDataStore } from '@/store/useDataStore';
 import type { CaseStatus } from '@/types';
 import { formatDate } from '@/utils/format';
 import { isSample } from '@/data/demo';
-import i18n from '@/i18n';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function CaseDetailScreen() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = useDataStore((s) => s.cases.find((c) => c.id === id));
   const setCaseStatus = useDataStore((s) => s.setCaseStatus);
@@ -27,7 +28,7 @@ export default function CaseDetailScreen() {
   if (!item) {
     return (
       <TabScreen>
-        <ScreenHeader title="Case not found" onBack />
+        <ScreenHeader title={t('cases.notFound')} onBack />
       </TabScreen>
     );
   }
@@ -41,13 +42,13 @@ export default function CaseDetailScreen() {
       <Card rounded={radius.list} style={styles.card}>
         <View style={styles.chips}>
           <Chip label={item.id} tone="lavender" style={styles.pill} />
-          {isSample(item.id) ? <Chip label={i18n.t('common.sample')} tone="neutral" style={styles.pill} /> : null}
+          {isSample(item.id) ? <Chip label={t('common.sample')} tone="neutral" style={styles.pill} /> : null}
           <Chip label={chip.label} tone={chip.tone} style={styles.pill} />
         </View>
-        <Field label="Created" value={formatDate(item.createdAt)} />
-        <Field label="Summary" value={item.summary} />
-        <Field label="Linked evidence" value={item.evidenceIds.join(', ') || 'None'} />
-        <Text style={styles.label}>Your status (only you can change this)</Text>
+        <Field label={t('cases.createdLabel')} value={formatDate(item.createdAt)} />
+        <Field label={t('report.summary')} value={item.summary} />
+        <Field label={t('report.linked')} value={item.evidenceIds.join(', ') || t('report.none')} />
+        <Text style={styles.label}>{t('cases.statusLabel')}</Text>
         <View style={styles.statusRow}>
           <FilterPills
             options={(Object.keys(caseStatusChip) as CaseStatus[]).map((v) => ({ value: v, label: caseStatusChip[v].label }))}
@@ -59,7 +60,7 @@ export default function CaseDetailScreen() {
 
       <Button
         variant="cta"
-        label={i18n.t('report.exportCase')}
+        label={t('report.exportCase')}
         fullWidth
         loading={exporting}
         onPress={() => exportReport(evidence.filter((e) => item.evidenceIds.includes(e.id)), item)}
@@ -67,7 +68,7 @@ export default function CaseDetailScreen() {
       />
       <Button
         variant="secondary"
-        label="Open report pack"
+        label={t('cases.openPack')}
         fullWidth
         onPress={() => router.push('/action-plan/complaint-pack')}
         style={styles.secondary}

@@ -1,5 +1,6 @@
 // Learning (Figma: "Support 03"). Short lessons about staying safe online.
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import ArrowRightInk from '../../../../assets/icons/arrow-right-ink.svg';
@@ -13,6 +14,7 @@ import { lessons } from '@/data/lessons';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function LearningScreen() {
+  const { t } = useTranslation();
   return (
     <TabScreen>
       <SupportHeader current="learning" />
@@ -23,7 +25,7 @@ export default function LearningScreen() {
             key={l.id}
             rounded={radius.list}
             onPress={() => router.push(`/support/learn/${l.id}`)}
-            accessibilityLabel={`${l.title}. ${l.summary} ${l.minutes} minute read.`}
+            accessibilityLabel={`${l.title}. ${l.summary} ${t('learn.minutes', { count: l.minutes })}`}
             style={styles.card}
           >
             <GradientView colors={['#F9E2EE', '#E5D9FB']} angle={131} style={styles.thumb}>
@@ -33,7 +35,7 @@ export default function LearningScreen() {
               <Chip label={l.category.toUpperCase()} tone="lavender" style={styles.pill} />
               <Text style={styles.title}>{l.title}</Text>
               <Text style={styles.summary}>{l.summary}</Text>
-              <Text style={styles.minutes}>{l.minutes} min read</Text>
+              <Text style={styles.minutes}>{t('learn.minutes', { count: l.minutes })}</Text>
             </View>
             <ArrowRightInk />
           </Card>

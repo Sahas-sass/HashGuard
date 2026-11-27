@@ -1,5 +1,6 @@
 // Privacy Check-up. Not in Figma; uses the Safety Plan checklist styling.
 // Everyday privacy habits to review, with a short tip for each.
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import CheckPurple from '../assets/icons/check-purple.svg';
@@ -9,15 +10,11 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { useDataStore } from '@/store/useDataStore';
 import { colors, radius, spacing, textStyle } from '@/theme';
 
-const items = [
-  { title: 'Make social accounts private', tip: 'Only people you approve can see your posts and photos.' },
-  { title: 'Check who can see each post', tip: 'Use audience settings like "Friends" or "Close friends" for personal posts.' },
-  { title: 'Remove personal details from your profile', tip: 'Leave out your school, phone number and home area.' },
-  { title: 'Review app permissions', tip: 'Turn off location, camera or contacts access for apps that do not need it.' },
-  { title: 'Use strong, different passwords', tip: 'Turn on two-step sign-in for important accounts.' },
-] as const;
+const ITEM_COUNT = 5;
 
 export default function PrivacyCheckupScreen() {
+  const { t } = useTranslation();
+  const items = Array.from({ length: ITEM_COUNT }, (_, i) => ({ title: t(`privacy.i${i}.title`), tip: t(`privacy.i${i}.tip`) }));
   // Ticks are saved on the device ("privacy:0", "privacy:1", …).
   const checked = useDataStore((s) => s.checked);
   const toggleChecked = useDataStore((s) => s.toggleChecked);
@@ -25,14 +22,12 @@ export default function PrivacyCheckupScreen() {
 
   return (
     <ScrollScreen>
-      <ScreenHeader title="Privacy Check-up" subtitle={`${doneCount} of ${items.length} reviewed`} onBack />
+      <ScreenHeader title={t('privacy.title')} subtitle={t('privacy.reviewed', { count: doneCount, total: items.length })} onBack />
       <View style={styles.progress}>
-        <ProgressBar progress={doneCount / items.length} label={`${doneCount} of ${items.length} reviewed`} />
+        <ProgressBar progress={doneCount / items.length} label={t('privacy.reviewed', { count: doneCount, total: items.length })} />
       </View>
 
-      <Text style={styles.intro}>
-        Small changes make a big difference. Tick each one when you have checked it. There is no wrong answer.
-      </Text>
+      <Text style={styles.intro}>{t('privacy.intro')}</Text>
 
       <View style={styles.list}>
         {items.map((item, i) => {
@@ -57,7 +52,7 @@ export default function PrivacyCheckupScreen() {
 
       {doneCount === items.length ? (
         <View style={styles.done} accessibilityLiveRegion="polite">
-          <Text style={styles.doneText}>Well done. Your check-up is complete.</Text>
+          <Text style={styles.doneText}>{t('privacy.done')}</Text>
         </View>
       ) : null}
     </ScrollScreen>

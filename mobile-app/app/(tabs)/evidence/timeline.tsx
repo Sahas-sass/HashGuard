@@ -1,6 +1,7 @@
 // Evidence Timeline (Figma: "Evidance 05"). Chronological activity with
 // category filters.
 import { useMemo, useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
 
@@ -23,10 +24,10 @@ import { colors, spacing, textStyle } from '@/theme';
 type Filter = 'all' | TimelineCategory;
 
 const filters = [
-  { value: 'all', label: 'All' },
-  { value: 'evidence', label: 'Evidence' },
-  { value: 'reports', label: 'Reports' },
-  { value: 'updates', label: 'Updates' },
+  { value: 'all', label: 'evidence.timelineAll' },
+  { value: 'evidence', label: 'evidence.timelineEvidence' },
+  { value: 'reports', label: 'evidence.timelineReports' },
+  { value: 'updates', label: 'evidence.timelineUpdates' },
 ] as const;
 
 const icons: Record<TimelineCategory, FC<SvgProps>> = {
@@ -36,6 +37,7 @@ const icons: Record<TimelineCategory, FC<SvgProps>> = {
 };
 
 export default function EvidenceTimelineScreen() {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<Filter>('all');
   const timeline = useDataStore((s) => s.timeline);
   const events = useMemo(
@@ -48,12 +50,12 @@ export default function EvidenceTimelineScreen() {
       <EvidenceHeader current="timeline" />
 
       <View style={styles.filters}>
-        <FilterPills options={filters} value={filter} onChange={setFilter} />
+        <FilterPills options={filters.map((f) => ({ ...f, label: t(f.label) }))} value={filter} onChange={setFilter} />
       </View>
 
       <View style={styles.timeline}>
         {events.length === 0 ? (
-          <EmptyState title="Nothing here yet" body="Activity such as new records and prepared reports appears here." />
+          <EmptyState title={t('evidence.timelineEmptyTitle')} body={t('evidence.timelineEmptyBody')} />
         ) : null}
         {events.map((e) => {
           const Icon = icons[e.category];
@@ -66,7 +68,7 @@ export default function EvidenceTimelineScreen() {
                 <View style={styles.line} />
               </View>
               <View style={styles.body}>
-                <Text style={styles.title}>{e.title}</Text>
+                <Text style={styles.title}>{t(`events.${e.title}`, { defaultValue: e.title })}</Text>
                 <Text style={styles.meta}>
                   {formatWhen(e.createdAt)} · {timelineCategoryLabel[e.category]}
                 </Text>

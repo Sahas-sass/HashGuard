@@ -2,6 +2,7 @@
 // option styling.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ScreenHeader } from '@/components/layout/ScreenHeader';
@@ -11,6 +12,7 @@ import { lessons } from '@/data/lessons';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
 export default function QuizScreen() {
+  const { t } = useTranslation();
   const { lessonId } = useLocalSearchParams<{ lessonId?: string }>();
   const lesson = lessons.find((l) => l.id === lessonId) ?? lessons[0];
   const { quiz } = lesson;
@@ -20,7 +22,7 @@ export default function QuizScreen() {
 
   return (
     <TabScreen>
-      <ScreenHeader title="Quick check" subtitle={lesson.title} onBack />
+      <ScreenHeader title={t('learn.quizTitle')} subtitle={lesson.title} onBack />
 
       <Text style={styles.question} accessibilityRole="header">
         {quiz.question}
@@ -49,14 +51,14 @@ export default function QuizScreen() {
       {answered ? (
         <View style={[styles.feedback, correct ? styles.feedbackRight : styles.feedbackWrong]} accessibilityLiveRegion="polite">
           <Text style={[styles.feedbackTitle, { color: correct ? colors.success : colors.warning }]}>
-            {correct ? 'That’s right' : 'Not quite'}
+            {correct ? t('learn.right') : t('learn.wrong')}
           </Text>
           <Text style={styles.feedbackBody}>{quiz.explanation}</Text>
         </View>
       ) : null}
 
       {answered ? (
-        <Button variant="cta" label="Back to lessons" fullWidth onPress={() => router.replace('/support/learn')} style={styles.cta} />
+        <Button variant="cta" label={t('learn.back')} fullWidth onPress={() => router.replace('/support/learn')} style={styles.cta} />
       ) : null}
     </TabScreen>
   );

@@ -18,8 +18,9 @@ type RecordCardProps = {
   linkLabel?: string;
 };
 
-export function RecordCard({ id, title, meta, status, onPress, linkLabel = 'View details' }: RecordCardProps) {
+export function RecordCard({ id, title, meta, status, onPress, linkLabel }: RecordCardProps) {
   const { t } = useTranslation();
+  linkLabel ??= t('evidence.viewDetails');
   return (
     <Card rounded={radius.list} style={styles.card}>
       <View style={styles.top}>
@@ -34,7 +35,7 @@ export function RecordCard({ id, title, meta, status, onPress, linkLabel = 'View
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${linkLabel} for ${title}, ${id}`}
+        accessibilityLabel={t('evidence.viewDetailsFor', { label: linkLabel, title, id })}
         style={styles.link}
         hitSlop={6}
       >

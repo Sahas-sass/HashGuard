@@ -1,5 +1,6 @@
 // Cases (Figma: "Action 03"). Prepared reports and their status.
 import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import PlusWhite from '../../../../assets/icons/plus-white.svg';
@@ -14,6 +15,7 @@ import { formatDate } from '@/utils/format';
 import { spacing } from '@/theme';
 
 export default function CasesScreen() {
+  const { t } = useTranslation();
   const cases = useDataStore((s) => s.cases);
   return (
     <TabScreen>
@@ -22,8 +24,8 @@ export default function CasesScreen() {
       <View style={styles.list}>
         {cases.length === 0 ? (
           <EmptyState
-            title="No cases yet"
-            body="When you prepare a report, you can keep track of it here."
+            title={t('cases.emptyTitle')}
+            body={t('cases.emptyBody')}
           />
         ) : null}
         {cases.map((c) => (
@@ -31,9 +33,9 @@ export default function CasesScreen() {
             key={c.id}
             id={c.id}
             title={c.title}
-            meta={`Created ${formatDate(c.createdAt)}`}
+            meta={t('cases.created', { date: formatDate(c.createdAt) })}
             status={caseStatusChip[c.status]}
-            linkLabel="View Details"
+            linkLabel={t('evidence.viewDetails')}
             onPress={() => router.push(`/action-plan/cases/${c.id}`)}
           />
         ))}
@@ -41,7 +43,7 @@ export default function CasesScreen() {
 
       <Button
         variant="cta"
-        label="Prepare Report"
+        label={t('cases.prepare')}
         icon={<PlusWhite />}
         fullWidth
         onPress={() => router.push('/action-plan/complaint-pack')}

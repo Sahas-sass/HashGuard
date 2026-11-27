@@ -2,6 +2,7 @@
 // "Load demo data" in Settings; a new install starts empty.
 import * as db from '@/db/client';
 import type { Row } from '@/db/schema';
+import i18n from '@/i18n';
 
 const DAY = 86_400_000;
 
@@ -17,8 +18,8 @@ export async function loadDemoData(now = Date.now()): Promise<void> {
     {
       id: 'HG-EV-1032',
       type: 'message',
-      title: 'Message record',
-      description: 'Repeated unwanted messages received from an unknown account.',
+      title: i18n.t('evidence.types.message'),
+      description: i18n.t('demo.ev1'),
       fingerprint: '9f2c1a7e5b3d48c0a6e1f4b7d2c9a8e3f0b5d6c1a2e7f4b9c8d3a6e1f0b2c5d7',
       status: 'secured',
       createdAt: now - 2 * 60 * 60 * 1000,
@@ -26,8 +27,8 @@ export async function loadDemoData(now = Date.now()): Promise<void> {
     {
       id: 'HG-EV-1028',
       type: 'profile',
-      title: 'Profile information',
-      description: 'Details of an impersonation profile, noted for reporting.',
+      title: i18n.t('evidence.types.profile'),
+      description: i18n.t('demo.ev2'),
       fingerprint: null,
       status: 'draft',
       createdAt: now - 3 * DAY,
@@ -42,24 +43,24 @@ export async function loadDemoData(now = Date.now()): Promise<void> {
   const cases: Row[] = [
     {
       id: 'HG-CS-204',
-      title: 'Platform report',
+      title: i18n.t('pack.caseTitle'),
       status: 'ready',
-      summary: 'Report prepared for a social platform about repeated unwanted messages.',
+      summary: i18n.t('demo.case1'),
       evidenceIds: JSON.stringify(['HG-EV-1032']),
       createdAt: now - DAY,
     },
     {
       id: 'HG-CS-198',
-      title: 'Safety concern',
+      title: i18n.t('demo.case2Title'),
       status: 'awaiting',
-      summary: 'Information organised for a local support service.',
+      summary: i18n.t('demo.case2'),
       evidenceIds: JSON.stringify(['HG-EV-1028']),
       createdAt: now - 8 * DAY,
     },
   ];
   const contacts: Row[] = [
-    { id: 'demo_c1', name: 'Maya Perera', relationship: 'Aunt', prefers: 'Call', createdAt: now - 20 * DAY },
-    { id: 'demo_c2', name: 'Nimal Silva', relationship: 'Teacher', prefers: 'Message', createdAt: now - 19 * DAY },
+    { id: 'demo_c1', name: 'Maya Perera', relationship: i18n.t('demo.aunt'), prefers: 'Call', createdAt: now - 20 * DAY },
+    { id: 'demo_c2', name: 'Nimal Silva', relationship: i18n.t('demo.teacher'), prefers: 'Message', createdAt: now - 19 * DAY },
   ];
   const checklist: Row[] = [
     { key: 'plan:0', done: 1 },

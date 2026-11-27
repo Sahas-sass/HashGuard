@@ -326,7 +326,19 @@
   "contact": {
     "phone": "Phone number (optional)",
     "phoneHint": "Used only to call or message them from this phone.",
-    "phoneInvalid": "That does not look like a phone number."
+    "phoneInvalid": "That does not look like a phone number.",
+    "titleAdd": "Add contact",
+    "titleEdit": "Edit contact",
+    "subtitle": "Someone you feel safe with",
+    "name": "Name",
+    "namePlaceholder": "Their name",
+    "relationship": "Relationship",
+    "relationshipPlaceholder": "For example: aunt, teacher, friend",
+    "prefers": "They prefer",
+    "prefCall": "Call",
+    "prefMessage": "Message",
+    "note": "Contacts are stored only on this device.",
+    "save": "Save contact"
   },
   "pack": {
     "title": "Report pack",
@@ -471,6 +483,267 @@
         "label": "Contains a link",
         "explain": "Links in unexpected messages can lead to fake login pages. Do not enter your details from a link you were sent."
       }
+    }
+  },
+  "evidence": {
+    "title": "Evidence",
+    "subtitle": "Private records stored on this device",
+    "vault": "Evidence Vault",
+    "timeline": "Timeline",
+    "add": "Add evidence",
+    "addCta": "Add Evidence",
+    "search": "Search records",
+    "storedTitle": "Stored privately",
+    "storedBody": "No sensitive previews are shown.",
+    "emptyTitle": "No records yet",
+    "emptyBody": "Records you add are kept privately on this phone.",
+    "timelineAll": "All",
+    "timelineEvidence": "Evidence",
+    "timelineReports": "Reports",
+    "timelineUpdates": "Updates",
+    "timelineEmptyTitle": "Nothing here yet",
+    "timelineEmptyBody": "Activity such as new records and prepared reports appears here.",
+    "meta": "{{date}} · Fingerprint: {{state}}",
+    "fpCreated": "Created",
+    "fpNotCreated": "Not created",
+    "types": {
+      "message": "Message record",
+      "profile": "Profile information",
+      "incident": "Incident notes",
+      "link": "Link or username"
+    },
+    "typeFallback": "Record",
+    "status": {
+      "secured": "Secured",
+      "draft": "Draft"
+    },
+    "viewDetails": "View details",
+    "viewDetailsFor": "{{label}} for {{title}}, {{id}}",
+    "filter": "Filter records"
+  },
+  "fingerprint": {
+    "title": "Fingerprint",
+    "subtitle": "How records are protected",
+    "heading": "Change one letter, the code changes",
+    "body": "Your device turns a record into a short unique code. If anything in the record changes, the code changes too. Try editing the text below.",
+    "sample": "Sample record text",
+    "input": "Record text"
+  },
+  "newEvidence": {
+    "title": "Add Evidence",
+    "step": "Step {{n}} of {{total}}",
+    "introTitle": "Create a private record",
+    "introBody": "Write down what happened in plain words. Photos you add are encrypted and stay on this phone.",
+    "typeQuestion": "What type of record?",
+    "descQuestion": "Add a description",
+    "descLabel": "Non-sensitive description",
+    "descPlaceholder": "Describe what happened without private details",
+    "descHint": "Do not include explicit content, passwords, or personal addresses.",
+    "fpTitle": "Create a fingerprint",
+    "fpBody": "A fingerprint is a unique code made from this record on your device. It helps show later that the record has not been changed.",
+    "fpGenerate": "Generate fingerprint",
+    "reviewTitle": "Review and save",
+    "reviewFp": "Fingerprint",
+    "back": "Back",
+    "save": "Save record",
+    "needDesc": "Add a short, non-sensitive description",
+    "saveFailed": "Could not save. Please try again."
+  },
+  "plan": {
+    "title": "Action Plan",
+    "subtitle": "Calm, practical next steps",
+    "tabPlan": "Safety Plan",
+    "tabReporting": "Reporting",
+    "tabCases": "Cases",
+    "nextTitle": "Your next steps",
+    "nextBody": "Choose what feels safe and appropriate. You are always in control.",
+    "steps": {
+      "s0": "Preserve available evidence safely",
+      "s1": "Avoid sharing sensitive content further",
+      "s2": "Speak to a trusted support person",
+      "s3": "Review available reporting options",
+      "s4": "Prepare a report if appropriate"
+    },
+    "hubPlatform": "Platform reporting",
+    "hubPlatformSub": "Prepare details for a social platform.",
+    "hubLocal": "Local support service",
+    "hubLocalSub": "Find helplines and organise information before asking for help.",
+    "hubFormal": "Formal complaint draft",
+    "hubFormalSub": "Create a structured report and PDF to share."
+  },
+  "cases": {
+    "emptyTitle": "No cases yet",
+    "emptyBody": "When you prepare a report, you can keep track of it here.",
+    "created": "Created {{date}}",
+    "prepare": "Prepare Report",
+    "notFound": "Case not found",
+    "createdLabel": "Created",
+    "statusLabel": "Your status (only you can change this)",
+    "openPack": "Open report pack",
+    "status": {
+      "ready": "Ready for Submission",
+      "awaiting": "Awaiting Response",
+      "resolved": "Resolved"
+    }
+  },
+  "supportHub": {
+    "title": "Support",
+    "subtitle": "You do not have to face this alone",
+    "tabCircle": "Trusted Circle",
+    "tabResources": "Resources",
+    "tabLearning": "Learning",
+    "heroEyebrow": "Support is close",
+    "heroTitle": "Prepare a message for someone you trust.",
+    "heroBody": "You choose if and when to send it.",
+    "contactsTitle": "Trusted contacts",
+    "addContact": "Add contact",
+    "prefers": "{{relationship}} · Prefers {{pref}}",
+    "empty": "No trusted contacts yet. Add someone you feel safe with.",
+    "editA11y": "Edit {{name}}",
+    "removeA11y": "Remove {{name}}"
+  },
+  "learn": {
+    "category": "Online safety",
+    "minutes_one": "{{count}} min read",
+    "minutes_other": "{{count}} min read",
+    "notFound": "Lesson not found",
+    "checkCta": "Check what you learned",
+    "quizTitle": "Quick check",
+    "right": "That’s right",
+    "wrong": "Not quite",
+    "back": "Back to lessons"
+  },
+  "lessons": {
+    "recognizing-threats": {
+      "title": "Recognizing Online Threats",
+      "summary": "Learn common warning signs.",
+      "p0": "Online threats often start small: a stranger who is very friendly very fast, or a request to move to a private app.",
+      "p1": "Warning signs include pressure to keep secrets, requests for images, and threats to share something unless you do what they say.",
+      "p2": "If something feels wrong, it is okay to stop replying and talk to someone you trust.",
+      "q": "Someone you just met online asks you to keep your chats a secret. What is this?",
+      "o0": "A normal request",
+      "o1": "A common warning sign",
+      "o2": "A sign they are a friend",
+      "explain": "Asking for secrecy early on is a common warning sign."
+    },
+    "protecting-privacy": {
+      "title": "Protecting Your Privacy",
+      "summary": "Simple settings that make a difference.",
+      "p0": "Set your profiles to private so only people you approve can see your posts.",
+      "p1": "Turn off location sharing in apps that do not need it.",
+      "p2": "Use a different password for every account, and turn on two-step sign-in where you can.",
+      "q": "Which of these helps protect your privacy?",
+      "o0": "Using one password everywhere",
+      "o1": "Sharing your live location",
+      "o2": "Setting your profile to private",
+      "explain": "A private profile limits who can see what you share."
+    },
+    "social-media-habits": {
+      "title": "Safe Social Media Habits",
+      "summary": "Share thoughtfully and safely.",
+      "p0": "Before posting, ask: would I be okay with anyone seeing this?",
+      "p1": "Avoid sharing your school, address or daily routine in public posts.",
+      "p2": "You can always remove followers or block accounts that make you uncomfortable.",
+      "q": "Which detail is safest to leave out of a public post?",
+      "o0": "Your favourite film",
+      "o1": "Your home address",
+      "o2": "A photo of the sunset",
+      "explain": "Your address can help someone find you offline."
+    },
+    "digital-evidence": {
+      "title": "Understanding Digital Evidence",
+      "summary": "What to preserve and why.",
+      "p0": "Evidence can help platforms and support services act. Useful details include usernames, links, dates and a description of what happened.",
+      "p1": "Do not forward or share sensitive images, even to report them. Describe them instead.",
+      "p2": "HashGuard creates a fingerprint of each record so you can show later that it has not been changed.",
+      "q": "What should you do with a sensitive image you want to report?",
+      "o0": "Forward it to friends",
+      "o1": "Describe it without sharing it",
+      "o2": "Post it publicly",
+      "explain": "Describing it protects you and avoids spreading it further."
+    }
+  },
+  "resources": {
+    "threats": {
+      "title": "Understanding online threats",
+      "body": "Threats can include harassment, impersonation, pressure to share images, or someone sharing your information without consent. None of it is your fault."
+    },
+    "trusted-adult": {
+      "title": "Getting help from a trusted adult",
+      "body": "Choose someone you feel safe with. You can start with a short message such as “Something online is worrying me, can we talk?”"
+    },
+    "reporting": {
+      "title": "Reporting digital abuse",
+      "body": "Most platforms have a report option on profiles and messages. Keep a private record first, then report when you feel ready."
+    },
+    "personal-info": {
+      "title": "Protecting personal information",
+      "body": "Review who can see your profile, turn off location sharing, and use a different password for each account."
+    },
+    "responding": {
+      "title": "Responding to online threats",
+      "body": "You do not have to reply. Blocking, muting and keeping records are all safe choices. If you are in danger, call 119."
+    }
+  },
+  "guardian": {
+    "title": "For trusted adults",
+    "subtitle": "How to help a young person",
+    "eyebrow": "You were trusted",
+    "heroTitle": "Someone chose you to help them.",
+    "t0": {
+      "title": "Stay calm and listen",
+      "body": "Thank them for telling you. How you react first matters most."
+    },
+    "t1": {
+      "title": "Make it clear it is not their fault",
+      "body": "Avoid blame, even if rules were broken. Focus on their safety."
+    },
+    "t2": {
+      "title": "Do not engage with the other person",
+      "body": "Do not reply, pay, or make threats back. Help them keep a private record instead."
+    },
+    "t3": {
+      "title": "Decide next steps together",
+      "body": "Agree on reporting or getting further support. Let them keep as much control as possible."
+    },
+    "t4": {
+      "title": "Get help if anyone is in danger",
+      "body": "Call the police on 119, or the child protection helpline on 1929."
+    }
+  },
+  "demo": {
+    "ev1": "Repeated unwanted messages received from an unknown account.",
+    "ev2": "Details of an impersonation profile, noted for reporting.",
+    "case1": "Report prepared for a social platform about repeated unwanted messages.",
+    "case2Title": "Safety concern",
+    "case2": "Information organised for a local support service.",
+    "aunt": "Aunt",
+    "teacher": "Teacher"
+  },
+  "privacy": {
+    "title": "Privacy Check-up",
+    "reviewed": "{{count}} of {{total}} reviewed",
+    "intro": "Small changes make a big difference. Tick each one when you have checked it. There is no wrong answer.",
+    "done": "Well done. Your check-up is complete.",
+    "i0": {
+      "title": "Make social accounts private",
+      "tip": "Only people you approve can see your posts and photos."
+    },
+    "i1": {
+      "title": "Check who can see each post",
+      "tip": "Use audience settings like “Friends” or “Close friends” for personal posts."
+    },
+    "i2": {
+      "title": "Remove personal details from your profile",
+      "tip": "Leave out your school, phone number and home area."
+    },
+    "i3": {
+      "title": "Review app permissions",
+      "tip": "Turn off location, camera or contacts access for apps that do not need it."
+    },
+    "i4": {
+      "title": "Use strong, different passwords",
+      "tip": "Turn on two-step sign-in for important accounts."
     }
   }
 }

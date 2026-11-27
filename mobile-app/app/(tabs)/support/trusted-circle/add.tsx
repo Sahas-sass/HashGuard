@@ -44,14 +44,14 @@ export default function AddContactScreen() {
 
   return (
     <TabScreen>
-      <ScreenHeader title={existing ? 'Edit contact' : 'Add contact'} subtitle="Someone you feel safe with" onBack />
+      <ScreenHeader title={existing ? t('contact.titleEdit') : t('contact.titleAdd')} subtitle={t('contact.subtitle')} onBack />
 
-      <Input label="Name" value={name} onChangeText={setName} placeholder="Their name" style={styles.field} />
+      <Input label={t('contact.name')} value={name} onChangeText={setName} placeholder={t('contact.namePlaceholder')} style={styles.field} />
       <Input
-        label="Relationship"
+        label={t('contact.relationship')}
         value={relationship}
         onChangeText={setRelationship}
-        placeholder="For example: aunt, teacher, friend"
+        placeholder={t('contact.relationshipPlaceholder')}
         style={styles.field}
       />
 
@@ -66,14 +66,18 @@ export default function AddContactScreen() {
         style={styles.field}
       />
 
-      <Text style={styles.label}>They prefer</Text>
-      <FilterPills options={preferences} value={prefers} onChange={setPrefers} />
+      <Text style={styles.label}>{t('contact.prefers')}</Text>
+      <FilterPills
+        options={preferences.map((o) => ({ ...o, label: t(o.value === 'Call' ? 'contact.prefCall' : 'contact.prefMessage') }))}
+        value={prefers}
+        onChange={setPrefers}
+      />
 
-      <Text style={styles.note}>Contacts are stored only on this device.</Text>
+      <Text style={styles.note}>{t('contact.note')}</Text>
 
       <View style={styles.actions}>
-        <Button label="Cancel" variant="secondary" onPress={() => router.back()} style={styles.action} />
-        <Button label="Save contact" variant="cta" onPress={save} disabled={!canSave} style={styles.action} />
+        <Button label={t('common.cancel')} variant="secondary" onPress={() => router.back()} style={styles.action} />
+        <Button label={t('contact.save')} variant="cta" onPress={save} disabled={!canSave} style={styles.action} />
       </View>
     </TabScreen>
   );

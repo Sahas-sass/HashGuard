@@ -1,6 +1,7 @@
 // Evidence Vault (Figma: "Evidance 01"). Searchable list of private records.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import FilterIcon from '../../../assets/icons/filter.svg';
@@ -18,6 +19,7 @@ import { useDataStore } from '@/store/useDataStore';
 import { colors, radius, spacing, textStyle } from '@/theme';
 
 export default function EvidenceVaultScreen() {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const evidence = useDataStore((s) => s.evidence);
 
@@ -35,12 +37,12 @@ export default function EvidenceVaultScreen() {
         <Input
           value={query}
           onChangeText={setQuery}
-          placeholder="Search records"
+          placeholder={t('evidence.search')}
           leftIcon={<SearchIcon />}
           style={styles.search}
           returnKeyType="search"
         />
-        <Pressable style={styles.filter} accessibilityRole="button" accessibilityLabel="Filter records">
+        <Pressable style={styles.filter} accessibilityRole="button" accessibilityLabel={t('evidence.filter')}>
           <FilterIcon />
         </Pressable>
       </View>
@@ -48,8 +50,8 @@ export default function EvidenceVaultScreen() {
       <View style={styles.notice}>
         <LockPurple />
         <View style={styles.noticeText}>
-          <Text style={styles.noticeTitle}>Stored privately</Text>
-          <Text style={styles.noticeBody}>No sensitive previews are shown.</Text>
+          <Text style={styles.noticeTitle}>{t('evidence.storedTitle')}</Text>
+          <Text style={styles.noticeBody}>{t('evidence.storedBody')}</Text>
         </View>
       </View>
 
@@ -66,8 +68,8 @@ export default function EvidenceVaultScreen() {
         ))}
         {evidence.length === 0 ? (
           <EmptyState
-            title="No records yet"
-            body="Records you add are kept privately on this phone."
+            title={t('evidence.emptyTitle')}
+            body={t('evidence.emptyBody')}
           />
         ) : records.length === 0 ? (
           <Text style={styles.empty}>No records match “{query}”.</Text>
@@ -76,7 +78,7 @@ export default function EvidenceVaultScreen() {
 
       <Button
         variant="cta"
-        label="Add Evidence"
+        label={t('evidence.addCta')}
         icon={<PlusWhite />}
         fullWidth
         onPress={() => router.push('/evidence/new')}

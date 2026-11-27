@@ -1,5 +1,6 @@
 // Parent / guardian guide. Not in Figma; uses the Resources styling.
 // How a trusted adult can respond calmly when a young person asks for help.
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import SupportPeople from '../assets/icons/home-support-people.svg';
@@ -9,36 +10,32 @@ import { Card } from '@/components/ui/Card';
 import { GradientView } from '@/components/ui/GradientView';
 import { colors, font, radius, spacing, textStyle } from '@/theme';
 
-const tips = [
-  { title: 'Stay calm and listen', body: 'Thank them for telling you. How you react first matters most.' },
-  { title: 'Make it clear it is not their fault', body: 'Avoid blame, even if rules were broken. Focus on their safety.' },
-  { title: 'Do not engage with the other person', body: 'Do not reply, pay, or make threats back. Help them keep a private record instead.' },
-  { title: 'Decide next steps together', body: 'Agree on reporting or getting further support. Let them keep as much control as possible.' },
-  { title: 'Get help if anyone is in danger', body: 'Contact local emergency or child-protection services.' },
-];
+const TIP_COUNT = 5;
 
 export default function GuardianScreen() {
+  const { t } = useTranslation();
+  const tips = Array.from({ length: TIP_COUNT }, (_, i) => ({ title: t(`guardian.t${i}.title`), body: t(`guardian.t${i}.body`) }));
   return (
     <ScrollScreen>
-      <ScreenHeader title="For trusted adults" subtitle="How to help a young person" onBack />
+      <ScreenHeader title={t('guardian.title')} subtitle={t('guardian.subtitle')} onBack />
 
       <GradientView colors={['#F9DFEA', '#E5D8FB']} angle={163} style={styles.hero}>
         <View style={styles.heroText}>
-          <Text style={styles.eyebrow}>You were trusted</Text>
-          <Text style={styles.heroTitle}>Someone chose you to help them.</Text>
+          <Text style={styles.eyebrow}>{t('guardian.eyebrow')}</Text>
+          <Text style={styles.heroTitle}>{t('guardian.heroTitle')}</Text>
         </View>
         <SupportPeople />
       </GradientView>
 
       <View style={styles.list}>
-        {tips.map((t, i) => (
-          <Card key={t.title} rounded={radius.list} style={styles.card}>
+        {tips.map((tip, i) => (
+          <Card key={tip.title} rounded={radius.list} style={styles.card}>
             <View style={styles.number}>
               <Text style={styles.numberText}>{i + 1}</Text>
             </View>
             <View style={styles.text}>
-              <Text style={styles.title}>{t.title}</Text>
-              <Text style={styles.body}>{t.body}</Text>
+              <Text style={styles.title}>{tip.title}</Text>
+              <Text style={styles.body}>{tip.body}</Text>
             </View>
           </Card>
         ))}
