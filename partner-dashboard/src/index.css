@@ -1,0 +1,146 @@
+/* Design tokens from the HashGuard Partner Portal Figma frames.
+   Colours, radii and spacing match Figma. Font sizes are scaled up about
+   1.4x because the Figma frames use 7–10 px text, which is too small to
+   read on a real screen. */
+@import '@fontsource/manrope/400.css';
+@import '@fontsource/manrope/500.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/manrope/800.css';
+
+:root {
+  /* Surfaces */
+  --bg: #f7f7fc;
+  --surface: #ffffff;
+  --surface-muted: #faf9fc;
+  --header-bg: rgba(255, 255, 255, 0.92);
+
+  /* Lines */
+  --border: #eae8f1;
+  --border-row: #f0eef4;
+  --border-outline: #dcd4ee;
+
+  /* Text */
+  --text: #25243a;
+  --text-strong: #373243;
+  --text-body: #686271;
+  --text-muted: #77758b;
+  --text-subtle: #9892a3;
+  --text-nav: #716d80;
+  --text-section: #aaa5b6;
+
+  /* Brand */
+  --primary: #7054c8;
+  --primary-strong: #6448bd;
+  --primary-ink: #5f47aa;
+  --primary-soft: #f0ecfb;
+  --primary-tint: #ede7ff;
+  --primary-on: #ffffff;
+  --privacy-bg: #f1edfb;
+  --privacy-ink: #4f3a91;
+
+  /* Status */
+  --success-bg: #e7f5ed;
+  --success-ink: #3d8a61;
+  --safe-bg: #eef8f2;
+  --safe-border: #dcefe4;
+  --safe-ink: #438e66;
+  --danger-bg: #fbe8eb;
+  --danger-ink: #b95562;
+  --alert-dot: #d66b76;
+  --warning-bg: #fff1e0;
+  --warning-ink: #b0702e;
+  --info-bg: #e7f1fb;
+  --info-ink: #3f78b0;
+
+  /* Gradients */
+  --logo-gradient: linear-gradient(145deg, #7054c8 6%, #9a7ce2 94%);
+  --avatar-gradient: linear-gradient(145deg, #ded3ff 6%, #f3dce9 94%);
+  --cta-gradient: linear-gradient(170deg, #7a5bd3 0%, #6248bd 100%);
+
+  /* Shape */
+  --radius-sm: 9px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-card: 17px;
+  --radius-pill: 999px;
+  --shadow-card: 0 4px 7.5px rgba(48, 38, 73, 0.02);
+  --shadow-cta: 0 7px 15px rgba(112, 84, 200, 0.25);
+
+  /* Layout */
+  --sidebar-w: 264px;
+  --header-h: 73px;
+  --page-pad: 36px;
+
+  /* Type scale */
+  --fs-xs: 11px; /* table headers, badges, eyebrows */
+  --fs-sm: 12px; /* captions, meta */
+  --fs-md: 13px; /* table cells, small body */
+  --fs-base: 14px; /* body, nav */
+  --fs-lg: 16px; /* card titles */
+  --fs-xl: 18px; /* header title */
+  --fs-2xl: 22px; /* stat numbers */
+  --fs-h1: 34px; /* page title */
+
+  font-family: 'Manrope', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

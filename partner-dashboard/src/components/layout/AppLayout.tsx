@@ -1,0 +1,124 @@
+// AppLayout: fixed sidebar + sticky top bar around every signed-in page.
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+
+import { demoUser, signOut } from '../../auth';
+import { navGroups } from '../../nav';
+import { Icon } from '../Icon';
+import './layout.css';
+
+const titles: Record<string, string> = Object.fromEntries(
+  navGroups.flatMap((g) => g.items.map((i) => [i.path, i.label])),
+);
+Object.assign(titles, {
+  '/campaigns/new': 'Create Campaign',
+  '/settings': 'Organization Settings',
+  '/profile': 'User Profile',
+});
+
+export function AppLayout() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const title = titles[pathname] ?? 'Dashboard';
+
+  return (
+    <div className="app">
+      <aside className="sidebar" aria-label="Main navigation">
+        <Link to="/dashboard" className="sidebar__brand">
+          <span className="logo-mark">
+            <Icon name="logo-shield" size={21} color="#fff" />
+          </span>
+          <span>
+            <span className="sidebar__name">HashGuard</span>
+            <span className="sidebar__tag">Partner Portal</span>
+          </span>
+        </Link>
+
+        <nav className="sidebar__nav">
+          {navGroups.map((group) => (
+            <details key={group.label} open className="nav-group">
+              <summary className="nav-group__label">
+                {group.label}
+                <Icon name="chevron-section" size={12} color="var(--text-section)" className="nav-group__chevron" />
+              </summary>
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.path}>
+                    <NavLink to={item.path} className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
+                      {({ isActive }) => (
+                        <>
+                          <Icon name={item.icon} color={isActive ? 'var(--primary-strong)' : 'var(--text-nav)'} />
+                          <span>{item.label}</span>
+                          {item.badge ? <span className="nav-link__badge">{item.badge}</span> : null}
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </nav>
+
+        <div className="sidebar__footer">
+          <Link to="/profile" className="user-chip">
+            <span className="user-chip__avatar">{demoUser.initials}</span>
+            <span className="user-chip__text">
+              <span className="user-chip__name">{demoUser.name}</span>
+              <span className="user-chip__role">{demoUser.role}</span>
+            </span>
+            <Icon name="chevron-right" color="var(--text-subtle)" />
+          </Link>
+          <p className="sidebar__org">{demoUser.organization}</p>
+          <button
+            type="button"
+            className="sidebar__signout"
+            onClick={() => {
+              signOut();
+              navigate('/login');
+            }}
+          >
+            <Icon name="sign-out" color="var(--text-subtle)" />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <div>
+            <p className="topbar__crumb">Partner Portal / {title}</p>
+            <p className="topbar__title">{title}</p>
+          </div>
+          <div className="topbar__actions">
+            <label className="topbar__search">
+              <Icon name="search" color="var(--text-subtle)" />
+              <span className="visually-hidden">Search portal</span>
+              <input type="search" placeholder="Search portal" />
+              <kbd>⌘ K</kbd>
+            </label>
+            <button type="button" className="topbar__btn">
+              <Icon name="calendar" color="var(--text-body)" />
+              01–30 Nov 2024
+              <Icon name="chevron-right-sm" size={13} color="var(--text-subtle)" />
+            </button>
+            <span className="topbar__privacy">
+              <Icon name="privacy-shield" color="var(--safe-ink)" />
+              Privacy Protected
+            </span>
+            <Link to="/notifications" className="topbar__icon" aria-label="Notifications, 3 unread">
+              <Icon name="bell" color="var(--text-body)" />
+              <span className="topbar__dot" />
+            </Link>
+            <Link to="/profile" className="topbar__avatar" aria-label="Open profile">
+              {demoUser.initials}
+            </Link>
+          </div>
+        </header>
+
+        <main className="content">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
