@@ -1,18 +1,16 @@
-// Bottom tab bar: Home, Evidence, Action Plan, Support, Settings.
-// A custom floating tab bar matching the mockups will replace the default one.
+// Tab section: Home, Evidence, Action Plan, Support, Settings, shown in the
+// floating tab bar from the Figma screens.
 import { Tabs } from 'expo-router';
 
-import { colors, fontFamilyFor } from '@/theme';
+import { BottomTabBar } from '@/components/layout/BottomTabBar';
+import { colors } from '@/theme';
 
 export default function TabsLayout() {
   return (
     <Tabs
+      tabBar={(props) => <BottomTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontFamily: fontFamilyFor('en', 'medium'), fontSize: 11 },
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
