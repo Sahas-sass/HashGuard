@@ -11,11 +11,9 @@ import QuickExitIcon from '../assets/icons/lock-quick-exit.svg';
 import ShieldIcon from '../assets/icons/lock-shield.svg';
 import { Screen } from '@/components/layout/Screen';
 import { BrandMark } from '@/components/ui/BrandMark';
+import { PinPad, PIN_LENGTH } from '@/components/features/PinPad';
 import { GradientView } from '@/components/ui/GradientView';
-import { colors, fontFamilyFor, gradients, radius, screenPadding, shadows, spacing, textStyle } from '@/theme';
-
-const PIN_LENGTH = 4;
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'delete'] as const;
+import { radius, screenPadding, shadows, spacing, textStyle } from '@/theme';
 
 function unlock() {
   router.replace('/home');
@@ -41,11 +39,6 @@ export default function LockScreen() {
       return () => clearTimeout(timer);
     }
   }, [pin]);
-
-  const press = (key: (typeof KEYS)[number]) => {
-    if (key === 'delete') setPin((p) => p.slice(0, -1));
-    else if (key) setPin((p) => (p.length < PIN_LENGTH ? p + key : p));
-  };
 
   const useFingerprint = async () => {
     const result = await LocalAuthentication.authenticateAsync({
@@ -89,41 +82,7 @@ export default function LockScreen() {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Enter your 4-digit PIN</Text>
 
-        <View
-          style={styles.dots}
-          accessibilityLabel={`${pin.length} of ${PIN_LENGTH} digits entered`}
-        >
-          {Array.from({ length: PIN_LENGTH }, (_, i) => (
-            <View key={i} style={[styles.dot, i < pin.length && styles.dotFilled]} />
-          ))}
-        </View>
-
-        <View style={styles.keypad}>
-          {KEYS.map((key, i) =>
-            key === '' ? (
-              <View key={i} style={styles.keySlot} />
-            ) : (
-              <View key={i} style={styles.keySlot}>
-                <Pressable
-                  onPress={() => press(key)}
-                  accessibilityRole="button"
-                  accessibilityLabel={key === 'delete' ? 'Delete last digit' : `Enter ${key}`}
-                  style={({ pressed }) => [styles.keyPress, pressed && styles.keyPressed]}
-                >
-                  {key === 'delete' ? (
-                    <View style={styles.key}>
-                      <Text style={styles.deleteText}>⌫</Text>
-                    </View>
-                  ) : (
-                    <GradientView colors={gradients.keypad.colors} angle={gradients.keypad.angle} style={styles.key}>
-                      <Text style={styles.keyText}>{key}</Text>
-                    </GradientView>
-                  )}
-                </Pressable>
-              </View>
-            ),
-          )}
-        </View>
+        <PinPad value={pin} onChange={setPin} />
 
         {canUseBiometrics || Platform.OS === 'web' ? (
           <Pressable
@@ -146,8 +105,6 @@ export default function LockScreen() {
     </Screen>
   );
 }
-
-const KEY = 64;
 
 const styles = StyleSheet.create({
   screen: { paddingHorizontal: screenPadding },
@@ -207,40 +164,6 @@ const styles = StyleSheet.create({
     ...shadows.sheet,
   },
   cardTitle: { ...textStyle('bodyStrong'), color: '#5E546B', textAlign: 'center' },
-  dots: {
-    flexDirection: 'row',
-    gap: 18,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: colors.pinDot,
-  },
-  dotFilled: { backgroundColor: colors.primary, borderColor: colors.primary },
-  keypad: {
-    width: KEY * 3 + 44 * 2,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: 44,
-    rowGap: 12,
-  },
-  keySlot: { width: KEY, height: KEY },
-  keyPress: { borderRadius: KEY / 2 },
-  keyPressed: { opacity: 0.6, transform: [{ scale: 0.96 }] },
-  key: {
-    width: KEY,
-    height: KEY,
-    borderRadius: KEY / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  keyText: { ...textStyle('keypad'), color: colors.keypadText },
-  deleteText: { fontFamily: fontFamilyFor('en', 'semibold'), fontSize: 24, color: colors.keypadMuted },
   fingerprint: {
     marginTop: spacing.md,
     minHeight: 44,
