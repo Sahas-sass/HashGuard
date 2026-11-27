@@ -1,15 +1,6 @@
-// Trusted Circle contacts.
-import { StyleSheet, Text, View } from 'react-native';
+// The Trusted Circle lives on the Support tab's main screen.
+import { Redirect } from 'expo-router';
 
-export default function TrustedCircleScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>TrustedCircle</Text>
-    </View>
-  );
+export default function TrustedCircleRedirect() {
+  return <Redirect href="/support" />;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF8FB' },
-  title: { fontSize: 22, fontWeight: '600', color: '#393047' },
-});
