@@ -3,19 +3,17 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import ArrowRightSm from '../../../assets/icons/arrow-right-purple-sm.svg';
 import FilterIcon from '../../../assets/icons/filter.svg';
 import LockPurple from '../../../assets/icons/lock-purple.svg';
 import PlusWhite from '../../../assets/icons/plus-white.svg';
 import SearchIcon from '../../../assets/icons/search.svg';
 import { EvidenceHeader } from '@/components/features/EvidenceHeader';
+import { RecordCard } from '@/components/features/RecordCard';
 import { TabScreen } from '@/components/layout/TabScreen';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Chip } from '@/components/ui/Chip';
 import { Input } from '@/components/ui/Input';
 import { sampleEvidence, statusChip } from '@/data/sampleEvidence';
-import { colors, fontFamilyFor, radius, spacing, textStyle } from '@/theme';
+import { colors, radius, spacing, textStyle } from '@/theme';
 
 export default function EvidenceVaultScreen() {
   const [query, setQuery] = useState('');
@@ -53,31 +51,16 @@ export default function EvidenceVaultScreen() {
       </View>
 
       <View style={styles.list}>
-        {records.map((r) => {
-          const chip = statusChip[r.status];
-          return (
-            <Card key={r.id} rounded={radius.list} style={styles.card}>
-              <View style={styles.cardTop}>
-                <Chip label={r.id} tone="lavender" style={styles.pill} />
-                <Chip label={chip.label} tone={chip.tone} style={styles.pill} />
-              </View>
-              <Text style={styles.cardTitle}>{r.title}</Text>
-              <Text style={styles.cardMeta}>
-                {r.date} · Fingerprint: {r.fingerprint}
-              </Text>
-              <Pressable
-                onPress={() => router.push(`/evidence/${r.id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`View details for ${r.title}, ${r.id}`}
-                style={styles.details}
-                hitSlop={6}
-              >
-                <Text style={styles.detailsText}>View details</Text>
-                <ArrowRightSm />
-              </Pressable>
-            </Card>
-          );
-        })}
+        {records.map((r) => (
+          <RecordCard
+            key={r.id}
+            id={r.id}
+            title={r.title}
+            meta={`${r.date} · Fingerprint: ${r.fingerprint}`}
+            status={statusChip[r.status]}
+            onPress={() => router.push(`/evidence/${r.id}`)}
+          />
+        ))}
         {records.length === 0 ? <Text style={styles.empty}>No records match “{query}”.</Text> : null}
       </View>
 
@@ -121,26 +104,6 @@ const styles = StyleSheet.create({
   noticeBody: { ...textStyle('caption'), color: colors.textSecondary },
 
   list: { marginTop: spacing.md, gap: spacing.md },
-  card: { padding: spacing.lg },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  pill: { borderRadius: radius.pill },
-  cardTitle: {
-    fontFamily: fontFamilyFor('en', 'regular'),
-    fontSize: 18,
-    lineHeight: 25,
-    color: colors.textHeading,
-    marginTop: spacing.md,
-  },
-  cardMeta: { ...textStyle('caption'), color: colors.textSecondary, marginTop: 2 },
-  details: {
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  detailsText: { ...textStyle('label'), color: colors.primary },
   empty: { ...textStyle('body'), color: colors.textSecondary, textAlign: 'center', paddingVertical: spacing.xl },
 
   cta: { marginTop: spacing.lg },
