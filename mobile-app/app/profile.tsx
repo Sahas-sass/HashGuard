@@ -21,7 +21,8 @@ export default function ProfileScreen() {
 
   const save = async () => {
     await setNickname(name);
-    router.back();
+    if (router.canGoBack()) router.back();
+    else router.replace('/settings');
   };
 
   return (
