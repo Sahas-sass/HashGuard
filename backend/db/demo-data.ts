@@ -376,6 +376,48 @@ export const resourceSeed = [
       'Follow your institution’s safeguarding policy, record only what is needed, and check in again over the following days.',
     ],
   },
+  {
+    slug: 'spotting-ai-manipulated-images',
+    title: 'Spotting AI-Manipulated Images',
+    tag: 'AI & deepfakes',
+    audience: 'Students',
+    languages: ['English', 'Sinhala', 'Tamil'],
+    minutes: 6,
+    summary: 'Why fake images look real, and what to do when one shows you.',
+    body: [
+      'Tools can now place a real face onto a fake body or scene in seconds. A convincing image is not proof that something happened.',
+      'If a fake image of you is shared, it is not your fault. Do not reply to the person sharing it, and do not pay or send anything.',
+      'Keep a record of where you saw it, report it on the platform, and use HashGuard to report it safely without sending the image.',
+    ],
+  },
+  {
+    slug: 'talking-with-teens-about-sextortion',
+    title: 'Talking With Teens About Sextortion',
+    tag: 'Parents',
+    audience: 'Parents',
+    languages: ['Sinhala', 'Tamil'],
+    minutes: 8,
+    summary: 'How to start the conversation early, and how to respond if it happens.',
+    body: [
+      'Raise the topic before anything goes wrong: explain that blackmailers often pretend to be young people and move fast.',
+      'Make it clear your child can come to you whatever happened, and that you will not take their phone away for telling you.',
+      'If it happens, stop all contact, do not pay, keep the evidence on the phone, and report it. Payment almost never ends the threats.',
+    ],
+  },
+  {
+    slug: 'responding-to-a-disclosure-in-class',
+    title: 'Responding to a Disclosure in Class',
+    tag: 'Educators',
+    audience: 'Educators',
+    languages: ['English', 'Sinhala'],
+    minutes: 7,
+    summary: 'What to do in the first five minutes when a student tells you something.',
+    body: [
+      'Listen without asking for details or to see images. Viewing or forwarding an intimate image of a child can itself be an offence.',
+      'Tell the student they did the right thing, and explain who else needs to know to keep them safe.',
+      'Write down only what was said, in their words, and pass it to your safeguarding lead the same day.',
+    ],
+  },
 ] as const;
 
 export async function seedResources(db: pg.Client): Promise<string[]> {

@@ -37,6 +37,9 @@ const art: Record<string, { img: string; tint: string }> = {
   'safe-social-media-practices': { img: imgSocial, tint: '#ffeddf' },
   'understanding-reporting-options': { img: imgReporting, tint: '#fae7f1' },
   'supporting-someone-experiencing-abuse': { img: imgSupporting, tint: '#e3f1f6' },
+  'spotting-ai-manipulated-images': { img: imgImageAbuse, tint: '#ede7ff' },
+  'talking-with-teens-about-sextortion': { img: imgSupporting, tint: '#ffeddf' },
+  'responding-to-a-disclosure-in-class': { img: imgReporting, tint: '#e3f1f6' },
 };
 const artFor = (slug: string) => art[slug] ?? { img: imgPrivacy, tint: '#e3f1f6' };
 
