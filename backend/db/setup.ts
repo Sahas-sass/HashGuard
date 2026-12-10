@@ -52,22 +52,30 @@ try {
   );
 
   const hash = await bcrypt.hash(DEMO_PASSWORD, 12);
+  // [name, email, role, status, joined (days ago), last active (days ago)]
   const people = [
-    ['Dinithi N.', 'dinithi@safenet-demo.org', 'program_coordinator', 'active', hash],
-    ['Malith R.', 'malith@safenet-demo.org', 'org_admin', 'active', hash],
-    ['Ayesha K.', 'ayesha@safenet-demo.org', 'response_liaison', 'active', hash],
-    ['Tharindu P.', 'tharindu@safenet-demo.org', 'education_officer', 'invited', null],
-    ['Nimal S.', 'viewer@safenet-demo.org', 'viewer', 'active', hash],
+    ['Dinithi N.', 'dinithi@safenet-demo.org', 'program_coordinator', 'active', 470, 0.05],
+    ['Malith R.', 'malith@safenet-demo.org', 'org_admin', 'active', 480, 0.02],
+    ['Ayesha K.', 'ayesha@safenet-demo.org', 'response_liaison', 'active', 410, 0.1],
+    ['Tharindu P.', 'tharindu@safenet-demo.org', 'education_officer', 'invited', 3, null],
+    ['Nimal S.', 'viewer@safenet-demo.org', 'viewer', 'active', 300, 2.4],
+    ['Ruwan J.', 'ruwan@safenet-demo.org', 'education_officer', 'active', 260, 0.9],
+    ['Sanduni F.', 'sanduni@safenet-demo.org', 'response_liaison', 'active', 190, 0.3],
+    ['Kasun D.', 'kasun@safenet-demo.org', 'viewer', 'disabled', 340, 61],
   ] as const;
   const ids: Record<string, string> = {};
-  for (const [name, email, role, status, passwordHash] of people) {
+  const members: { id: string; role: string; status: string }[] = [];
+  for (const [name, email, role, status, joined, lastActive] of people) {
     const { rows: [u] } = await db.query<{ id: string }>(
-      `INSERT INTO users (org_id, name, email, password_hash, role, status, password_changed_at)
-       VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $4::text IS NULL THEN NULL ELSE now() - interval '42 days' END)
+      `INSERT INTO users (org_id, name, email, password_hash, role, status, password_changed_at, created_at, last_active_at)
+       VALUES ($1, $2, $3, $4, $5, $6,
+               CASE WHEN $4::text IS NULL THEN NULL ELSE now() - interval '42 days' END,
+               now() - make_interval(secs => $7), now() - make_interval(secs => $8))
        RETURNING id`,
-      [org.id, name, email, passwordHash, role, status],
+      [org.id, name, email, status === 'invited' ? null : hash, role, status, joined * 86_400, lastActive === null ? null : lastActive * 86_400],
     );
-    ids[role] = u.id;
+    ids[role] ??= u.id;
+    members.push({ id: u.id, role, status });
   }
 
   // Tharindu has an open invitation, so the invite flow can be shown.
@@ -109,13 +117,26 @@ try {
       'A fictional network of schools running student digital-wellbeing programs.',
     ],
   );
-  await db.query(
-    `INSERT INTO users (org_id, name, email, password_hash, role, status, password_changed_at)
-     VALUES ($1, 'Kavindi W.', 'admin@schools-demo.org', $2, 'org_admin', 'active', now() - interval '20 days')`,
-    [schools.id, hash],
-  );
+  const schoolPeople = [
+    ['Kavindi W.', 'admin@schools-demo.org', 'org_admin', 0.1],
+    ['Pradeep L.', 'pradeep@schools-demo.org', 'program_coordinator', 0.6],
+    ['Fathima R.', 'fathima@schools-demo.org', 'response_liaison', 1.1],
+    ['Chamari P.', 'chamari@schools-demo.org', 'education_officer', 3.5],
+  ] as const;
+  const schoolIds: Record<string, string> = {};
+  const schoolMembers: { id: string; role: string; status: string }[] = [];
+  for (const [name, email, role, lastActive] of schoolPeople) {
+    const { rows: [u] } = await db.query<{ id: string }>(
+      `INSERT INTO users (org_id, name, email, password_hash, role, status, password_changed_at, created_at, last_active_at)
+       VALUES ($1, $2, $3, $4, $5, 'active', now() - interval '20 days', now() - interval '190 days', now() - make_interval(secs => $6))
+       RETURNING id`,
+      [schools.id, name, email, hash, role, lastActive * 86_400],
+    );
+    schoolIds[role] = u.id;
+    schoolMembers.push({ id: u.id, role, status: 'active' });
+  }
 
-  const demoIds = { safenet: org.id, schools: schools.id, users: ids };
+  const demoIds = { safenet: org.id, schools: schools.id, users: ids, schoolUsers: schoolIds, members, schoolMembers };
   const resourceIds = await seedResources(db);
   const reportCount = await seedReports(db, demoIds);
   const { campaigns, sessions } = await seedCampaigns(db, demoIds, resourceIds);

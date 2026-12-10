@@ -99,7 +99,16 @@ function newRef(when: Date, used: Set<string>) {
   }
 }
 
-type Ids = { safenet: string; schools: string; users: Record<string, string> };
+type Member = { id: string; role: string; status: string };
+type Ids = {
+  safenet: string;
+  schools: string;
+  /** The first member with each role. */
+  users: Record<string, string>;
+  schoolUsers: Record<string, string>;
+  members: Member[];
+  schoolMembers: Member[];
+};
 
 type Event = { status: Status; note: string; at: Date; actor: 'liaison' | 'admin' | null };
 
