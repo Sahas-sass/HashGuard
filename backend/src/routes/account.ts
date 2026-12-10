@@ -24,9 +24,10 @@ async function account(userId: string) {
   const [row] = await query<AccountRow>(
     `SELECT u.status, u.created_at, u.password_changed_at,
             (SELECT count(*)::int FROM sessions s
-              WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.expires_at > now()) AS sessions
+              WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.expires_at > now()
+                AND s.last_seen_at > now() - make_interval(mins => $2)) AS sessions
        FROM users u WHERE u.id = $1`,
-    [userId],
+    [userId, config.idleTimeoutMinutes],
   );
   return {
     ...(await profile(userId)),
