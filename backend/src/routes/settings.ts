@@ -7,24 +7,13 @@ import { config } from '../config.ts';
 import { query } from '../db.ts';
 import { can, roles } from '../roles.ts';
 import { requirePermission } from '../session.ts';
+import { NOTIFICATIONS, notificationKeys, type NotificationKey } from '../notify.ts';
 import { actor, provinces, str } from '../util.ts';
 
 export const settingsRouter = Router();
 
 const PERIODS = [7, 30, 90, 365] as const;
 const ALL_REGIONS = 'All of Sri Lanka';
-
-/** Alerts a person can choose, with the default when they have not chosen. */
-const NOTIFICATIONS = {
-  threatAlerts: { label: 'New threat patterns', detail: 'A sharp rise in a scam type or region', default: true },
-  caseUpdates: { label: 'Case updates', detail: 'Status changes and handovers on reports you follow', default: true },
-  campaignUpdates: { label: 'Campaign activity', detail: 'Campaigns published or ending soon', default: false },
-  teamChanges: { label: 'Team changes', detail: 'Invitations accepted, roles changed, access removed', default: true },
-  weeklySummary: { label: 'Weekly summary', detail: 'An overview of your organization every Monday', default: false },
-} as const;
-
-type NotificationKey = keyof typeof NOTIFICATIONS;
-const notificationKeys = Object.keys(NOTIFICATIONS) as NotificationKey[];
 
 function notificationsFrom(saved: Record<string, unknown>) {
   return notificationKeys.map((key) => ({
