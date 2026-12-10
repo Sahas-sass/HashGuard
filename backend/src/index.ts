@@ -8,6 +8,7 @@ import { accountRouter } from './routes/account.ts';
 import { auditRouter } from './routes/audit.ts';
 import { authRouter } from './routes/auth.ts';
 import { organizationRouter } from './routes/organization.ts';
+import { settingsRouter } from './routes/settings.ts';
 import { teamRouter } from './routes/team.ts';
 import { requireAuth } from './session.ts';
 
@@ -25,6 +26,7 @@ app.use('/api/account', requireAuth, accountRouter);
 app.use('/api/organization', requireAuth, organizationRouter);
 app.use('/api/team', requireAuth, teamRouter);
 app.use('/api/audit', requireAuth, auditRouter);
+app.use('/api/settings', requireAuth, settingsRouter);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'not_found' });
