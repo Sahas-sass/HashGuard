@@ -1,9 +1,11 @@
-// /api/account: the signed-in person's own account (profile details).
+// /api/account: the signed-in person's own account (profile and password).
+import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 
 import { audit } from '../audit.ts';
+import { config } from '../config.ts';
 import { query } from '../db.ts';
-import { actor, str } from '../util.ts';
+import { actor, passwordProblem, str } from '../util.ts';
 import { profile } from './auth.ts';
 
 export const accountRouter = Router();
@@ -67,4 +69,45 @@ accountRouter.patch('/', async (req, res) => {
     await audit({ ...actor(req), event: 'Profile updated', category: 'Account', details: { changed } });
   }
   res.json(await account(user.id));
+});
+
+// Changing the password signs out every other session, so a stolen session
+// cannot outlive the change. This session stays signed in.
+accountRouter.post('/password', async (req, res) => {
+  const user = req.user!;
+  const current = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+  const next = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+
+  // Wrong current passwords count toward the same lockout as sign-in, so an
+  // open session cannot be used to guess the password.
+  const [{ count }] = await query<{ count: number }>(
+    `SELECT count(*)::int AS count FROM login_attempts
+      WHERE lower(email) = lower($1) AND created_at > now() - make_interval(mins => $2)`,
+    [user.email, config.lockoutMinutes],
+  );
+  if (count >= config.maxFailedLogins) return res.status(429).json({ error: 'locked', minutes: config.lockoutMinutes });
+
+  const [row] = await query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [user.id]);
+  if (!(await bcrypt.compare(current, row.password_hash))) {
+    await query('INSERT INTO login_attempts (email) VALUES (lower($1))', [user.email]);
+    await audit({ ...actor(req), event: 'Password change refused: wrong current password', category: 'Account', result: 'Blocked' });
+    return res.status(400).json({ error: 'invalid', fields: { currentPassword: 'This is not your current password.' } });
+  }
+  const problem = passwordProblem(next);
+  if (problem) return res.status(400).json({ error: 'invalid', fields: { newPassword: problem } });
+  if (await bcrypt.compare(next, row.password_hash)) {
+    return res.status(400).json({ error: 'invalid', fields: { newPassword: 'Choose a password different from your current one.' } });
+  }
+
+  await query('DELETE FROM login_attempts WHERE lower(email) = lower($1)', [user.email]);
+  await query('UPDATE users SET password_hash = $2, password_changed_at = now() WHERE id = $1', [
+    user.id,
+    await bcrypt.hash(next, 12),
+  ]);
+  const signedOut = await query(
+    'UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL RETURNING id',
+    [user.id, user.sessionId],
+  );
+  await audit({ ...actor(req), event: 'Password changed', category: 'Account', details: { otherSessionsSignedOut: signedOut.length } });
+  res.json({ ...(await account(user.id)), otherSessionsSignedOut: signedOut.length });
 });
