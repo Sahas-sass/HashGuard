@@ -1,10 +1,10 @@
 // User Profile (Figma 12:9857): your own name, language and account security.
 import { useState, type FormEvent } from 'react';
 
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { initials, useAuth, type User } from '../auth';
 import { Icon } from '../components/Icon';
-import { Alert, Badge, Button, Card, CardHeader, LoadState, PageIntro } from '../components/ui';
+import { Alert, Badge, Button, Card, CardHeader, LoadState, Modal, PageIntro } from '../components/ui';
 import { formatDate, timeAgo } from '../format';
 import { errorMessage, fieldErrors, useApi } from '../useApi';
 import './pages.css';
@@ -35,7 +35,7 @@ export function Profile() {
     adopt(next);
   };
 
-  return <ProfileView key={account.data.name + account.data.language} account={account.data} onSaved={onSaved} />;
+  return <ProfileView account={account.data} onSaved={onSaved} />;
 }
 
 /** "just now", "3 days ago", "on 29 October 2026". */
@@ -52,6 +52,8 @@ function ProfileView({ account, onSaved }: { account: Account; onSaved: (a: Acco
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<'password' | null>(null);
+  const [notice, setNotice] = useState('');
   const dirty = form.name.trim() !== account.name || form.language !== account.language;
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => {
@@ -78,11 +80,13 @@ function ProfileView({ account, onSaved }: { account: Account; onSaved: (a: Acco
 
   const security = [
     {
+      key: 'password' as const,
       icon: 'key-sec',
       title: 'Password',
       meta: account.passwordChangedAt ? `Changed ${changedWhen(account.passwordChangedAt)}` : 'Not set',
     },
     {
+      key: null,
       icon: 'globe',
       title: 'Active sessions',
       meta: account.activeSessions === 1 ? '1 signed-in session' : `${account.activeSessions} signed-in sessions`,
@@ -151,9 +155,18 @@ function ProfileView({ account, onSaved }: { account: Account; onSaved: (a: Acco
 
         <Card>
           <CardHeader title="Account security" />
+          {notice ? <Alert tone="success">{notice}</Alert> : null}
           <div>
             {security.map((s) => (
-              <button key={s.title} type="button" className="list-row security-row">
+              <button
+                key={s.title}
+                type="button"
+                className="list-row security-row"
+                onClick={() => {
+                  setNotice('');
+                  setDialog(s.key);
+                }}
+              >
                 <span className="icon-tile icon-tile--sm">
                   <Icon name={s.icon} color="var(--primary)" />
                 </span>
@@ -167,6 +180,114 @@ function ProfileView({ account, onSaved }: { account: Account; onSaved: (a: Acco
           </div>
         </Card>
       </div>
+
+      {dialog === 'password' ? (
+        <PasswordDialog
+          onClose={(result) => {
+            setDialog(null);
+            if (!result) return;
+            onSaved(result);
+            const others = result.otherSessionsSignedOut;
+            setNotice(
+              others
+                ? `Password changed. ${others === 1 ? '1 other session was' : `${others} other sessions were`} signed out.`
+                : 'Password changed.',
+            );
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+type PasswordResult = Account & { otherSessionsSignedOut: number };
+
+function PasswordDialog({ onClose }: { onClose: (result?: PasswordResult) => void }) {
+  const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrors({});
+    setError('');
+    if (form.newPassword !== form.confirm) {
+      setErrors({ confirm: 'The two new passwords do not match.' });
+      return;
+    }
+    setBusy(true);
+    try {
+      const { currentPassword, newPassword } = form;
+      onClose(await api<PasswordResult>('/account/password', { method: 'POST', body: { currentPassword, newPassword } }));
+    } catch (err) {
+      const fields = fieldErrors(err);
+      if (Object.keys(fields).length) setErrors(fields);
+      else if (err instanceof ApiError && err.code === 'locked') {
+        setError(`Too many wrong passwords. Try again in ${String(err.data.minutes ?? 15)} minutes.`);
+      } else setError(errorMessage(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Change password"
+      description="Your other signed-in sessions will be signed out. This one stays signed in."
+      onClose={() => onClose()}
+      footer={
+        <>
+          <Button variant="ghost" onClick={() => onClose()}>
+            Cancel
+          </Button>
+          <Button type="submit" form="password-form" disabled={busy}>
+            {busy ? 'Changing…' : 'Change password'}
+          </Button>
+        </>
+      }
+    >
+      <form id="password-form" className="modal-form" onSubmit={submit}>
+        {error ? <Alert>{error}</Alert> : null}
+        <label className="field">
+          <span className="field__label">Current password</span>
+          <input
+            className="input input--solid"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={form.currentPassword}
+            onChange={set('currentPassword')}
+          />
+          {errors.currentPassword ? <span className="field__error">{errors.currentPassword}</span> : null}
+        </label>
+        <label className="field">
+          <span className="field__label">New password</span>
+          <input
+            className="input input--solid"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            value={form.newPassword}
+            onChange={set('newPassword')}
+          />
+          <span className="list-row__meta">At least 10 characters, with letters and numbers.</span>
+          {errors.newPassword ? <span className="field__error">{errors.newPassword}</span> : null}
+        </label>
+        <label className="field">
+          <span className="field__label">Confirm new password</span>
+          <input
+            className="input input--solid"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={form.confirm}
+            onChange={set('confirm')}
+          />
+          {errors.confirm ? <span className="field__error">{errors.confirm}</span> : null}
+        </label>
+      </form>
+    </Modal>
   );
 }
