@@ -7,6 +7,7 @@ import { pool } from './db.ts';
 import { accountRouter } from './routes/account.ts';
 import { analyticsRouter } from './routes/analytics.ts';
 import { auditRouter } from './routes/audit.ts';
+import { campaignsRouter } from './routes/campaigns.ts';
 import { authRouter } from './routes/auth.ts';
 import { organizationRouter } from './routes/organization.ts';
 import { reportsRouter } from './routes/reports.ts';
@@ -30,6 +31,7 @@ app.use('/api/organization', requireAuth, organizationRouter);
 app.use('/api/team', requireAuth, teamRouter);
 app.use('/api/audit', requireAuth, auditRouter);
 app.use('/api/reports', requireAuth, reportsRouter);
+app.use('/api/campaigns', requireAuth, campaignsRouter);
 app.use('/api/settings', requireAuth, settingsRouter);
 
 app.use('/api', (_req, res) => {
