@@ -10,7 +10,8 @@
     "dev:all": "concurrently -n api,web -c magenta,cyan \"npm run dev\" \"npm --prefix ../partner-dashboard run dev\"",
     "db:setup": "tsx db/setup.ts",
     "typecheck": "tsc --noEmit",
-    "verify-export": "tsx src/verify-export.ts"
+    "verify-export": "tsx src/verify-export.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -27,6 +28,7 @@
     "@types/pg": "^8.23.1",
     "concurrently": "^10.1.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
