@@ -30,6 +30,30 @@ function smoothPath(pts: Pt[]): string {
   return d;
 }
 
+/** Shown in place of a count that is hidden for privacy. */
+export const HIDDEN = '<5';
+const HIDDEN_LONG = 'fewer than 5 (hidden)';
+
+/** Splits points at hidden values, so a line has a gap instead of a false dip. */
+function segments(values: (number | null)[], at: (v: number, i: number) => Pt): Pt[][] {
+  const out: Pt[][] = [];
+  let run: Pt[] = [];
+  values.forEach((v, i) => {
+    if (v === null) {
+      if (run.length) out.push(run);
+      run = [];
+    } else run.push(at(v, i));
+  });
+  if (run.length) out.push(run);
+  return out;
+}
+
+/** A path for a run; a single point becomes a short dash so it stays visible. */
+function runPath(run: Pt[]): string {
+  if (run.length === 1) return `M${run[0][0] - 3},${run[0][1]} L${run[0][0] + 3},${run[0][1]}`;
+  return smoothPath(run);
+}
+
 /* ---------- Legend ---------- */
 
 export function Legend({ items }: { items: { label: string; color: string }[] }) {
@@ -47,7 +71,8 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
 
 /* ---------- Line chart ---------- */
 
-export type Series = { name: string; values: number[] };
+/** `null` values are hidden for privacy and drawn as gaps. */
+export type Series = { name: string; values: (number | null)[] };
 
 type LineChartProps = {
   labels: string[];
@@ -86,15 +111,16 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
   const [wrapRef, W] = useWidth<HTMLDivElement>(600);
   const [hover, setHover] = useState<number | null>(null);
 
-  const top = max ?? Math.ceil(Math.max(...series.flatMap((s) => s.values)) / 15) * 15;
+  const visible = series.flatMap((s) => s.values).filter((v): v is number => v !== null);
+  const top = max ?? Math.max(15, Math.ceil(Math.max(0, ...visible) / 15) * 15);
   const innerW = W - PAD.left - PAD.right;
   const innerH = height - PAD.top - PAD.bottom;
   const x = (i: number) => PAD.left + (labels.length === 1 ? 0 : (i / (labels.length - 1)) * innerW);
   const y = (v: number) => PAD.top + innerH - (v / top) * innerH;
   const gridValues = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(top * f));
 
-  const paths = useMemo(
-    () => series.map((s) => smoothPath(s.values.map((v, i) => [x(i), y(v)] as Pt))),
+  const runs = useMemo(
+    () => series.map((s) => segments(s.values, (v, i) => [x(i), y(v)])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [series, labels.length, top, height, W],
   );
@@ -147,30 +173,38 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
           </text>
         ))}
 
-        {area && paths[0] ? (
-          <path
-            d={`${paths[0]} L${x(labels.length - 1)},${y(0)} L${x(0)},${y(0)} Z`}
-            fill={`url(#${gradId})`}
-          />
-        ) : null}
-        {paths.map((d, si) => (
-          <path key={series[si].name} d={d} fill="none" stroke={colors[si]} strokeWidth="2" strokeLinecap="round" />
-        ))}
+        {area
+          ? (runs[0] ?? []).filter((run) => run.length > 1).map((run) => (
+              <path
+                key={run[0][0]}
+                d={`${smoothPath(run)} L${run[run.length - 1][0]},${y(0)} L${run[0][0]},${y(0)} Z`}
+                fill={`url(#${gradId})`}
+              />
+            ))
+          : null}
+        {runs.map((list, si) =>
+          list.map((run) => (
+            <path key={`${series[si].name}-${run[0][0]}`} d={runPath(run)} fill="none" stroke={colors[si]} strokeWidth="2" strokeLinecap="round" />
+          )),
+        )}
 
         {hover !== null ? (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + innerH} className="chart__crosshair" />
-            {series.map((s, si) => (
+            {series.map((s, si) => {
+              const v = s.values[hover];
+              return v === null ? null : (
               <circle
                 key={s.name}
                 cx={x(hover)}
-                cy={y(s.values[hover])}
+                cy={y(v)}
                 r="5"
                 fill={colors[si]}
                 stroke="#fff"
                 strokeWidth="2"
               />
-            ))}
+              );
+            })}
           </g>
         ) : null}
         {/* invisible hit area so the crosshair tracks across the whole plot */}
@@ -188,9 +222,7 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
             <p key={s.name} className="chart__tooltip-row">
               <span className="legend__swatch" style={{ background: colors[si] }} />
               {s.name}
-              <strong>
-                {s.values[hover]} {unit}
-              </strong>
+              <strong>{s.values[hover] === null ? HIDDEN_LONG : `${s.values[hover]} ${unit}`.trim()}</strong>
             </p>
           ))}
         </div>
@@ -213,7 +245,7 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
             <tr key={l}>
               <th scope="row">{l}</th>
               {series.map((s) => (
-                <td key={s.name}>{s.values[i]}</td>
+                <td key={s.name}>{s.values[i] ?? HIDDEN_LONG}</td>
               ))}
             </tr>
           ))}
@@ -225,11 +257,13 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
 
 /* ---------- Donut ---------- */
 
-type Slice = { label: string; value: number };
+type Slice = { label: string; value: number | null };
 
-export function DonutChart({ slices, totalLabel = 'Total reports' }: { slices: Slice[]; totalLabel?: string }) {
+/** Hidden slices get no arc and show "<5" in the legend; `total` is the full count when known. */
+export function DonutChart({ slices, total: knownTotal, totalLabel = 'Total reports' }: { slices: Slice[]; total?: number | null; totalLabel?: string }) {
   const [active, setActive] = useState<number | null>(null);
-  const total = slices.reduce((a, s) => a + s.value, 0);
+  const drawn = slices.reduce((a, s) => a + (s.value ?? 0), 0);
+  const total = knownTotal ?? drawn;
   const R = 70;
   const r = 44;
   const C = 2 * Math.PI * ((R + r) / 2);
@@ -238,7 +272,7 @@ export function DonutChart({ slices, totalLabel = 'Total reports' }: { slices: S
 
   let offset = 0;
   const arcs = slices.map((s, i) => {
-    const len = (s.value / total) * C;
+    const len = drawn ? ((s.value ?? 0) / drawn) * C : 0;
     const arc = { i, len: Math.max(len - gap, 0.5), offset };
     offset += len;
     return arc;
@@ -251,7 +285,7 @@ export function DonutChart({ slices, totalLabel = 'Total reports' }: { slices: S
       <div className="donut__figure">
         <svg viewBox="0 0 160 160" className="donut__svg" role="img" aria-label={`${totalLabel}: ${total}`}>
           <g transform="rotate(-90 80 80)">
-            {arcs.map((a) => (
+            {arcs.filter((a) => a.len > 0).map((a) => (
               <circle
                 key={a.i}
                 cx="80"
@@ -270,7 +304,7 @@ export function DonutChart({ slices, totalLabel = 'Total reports' }: { slices: S
           </g>
         </svg>
         <div className="donut__center" aria-hidden="true">
-          <strong>{shown ? shown.value : total}</strong>
+          <strong>{shown ? (shown.value ?? HIDDEN) : total}</strong>
           <span>{shown ? shown.label : totalLabel}</span>
         </div>
       </div>
@@ -285,8 +319,8 @@ export function DonutChart({ slices, totalLabel = 'Total reports' }: { slices: S
           >
             <span className="legend__swatch" style={{ background: categoryColors[i] }} />
             <span className="donut__name">{s.label}</span>
-            <strong>{s.value}</strong>
-            <span className="donut__pct">{Math.round((s.value / total) * 100)}%</span>
+            <strong>{s.value ?? HIDDEN}</strong>
+            <span className="donut__pct">{s.value === null || !total ? '' : `${Math.round((s.value / total) * 100)}%`}</span>
           </li>
         ))}
       </ul>
@@ -296,18 +330,18 @@ export function DonutChart({ slices, totalLabel = 'Total reports' }: { slices: S
 
 /* ---------- Horizontal bars ---------- */
 
-export function BarList({ rows, max }: { rows: { label: string; value: number; pct?: number }[]; max?: number }) {
-  const top = max ?? Math.max(...rows.map((r) => r.value));
+export function BarList({ rows, max }: { rows: { label: string; value: number | null; pct?: number | null }[]; max?: number }) {
+  const top = max ?? Math.max(1, ...rows.map((r) => r.value ?? 0));
   return (
     <ul className="barlist">
       {rows.map((r) => (
-        <li key={r.label} title={`${r.label}: ${r.value}`}>
+        <li key={r.label} title={`${r.label}: ${r.value ?? HIDDEN_LONG}`}>
           <span className="barlist__label">{r.label}</span>
           <span className="barlist__track">
-            <span className="barlist__fill" style={{ width: `${(r.value / top) * 100}%` }} />
+            <span className="barlist__fill" style={{ width: `${((r.value ?? 0) / top) * 100}%` }} />
           </span>
-          <strong className="barlist__value">{r.value}</strong>
-          {r.pct !== undefined ? <span className="barlist__pct">{r.pct}%</span> : null}
+          <strong className="barlist__value">{r.value ?? HIDDEN}</strong>
+          {r.pct !== undefined ? <span className="barlist__pct">{r.pct === null ? '' : `${r.pct}%`}</span> : null}
         </li>
       ))}
     </ul>
@@ -321,6 +355,7 @@ export function Sparkline({ values, color = lineColors[0] }: { values: number[];
   const h = 26;
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;
+  if (values.length < 2) return null;
   const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - 2 - ((v - min) / span) * (h - 4)] as Pt);
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" className="sparkline">
