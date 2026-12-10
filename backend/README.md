@@ -1,8 +1,8 @@
 # HashGuard backend (local)
 
 Local API for the partner dashboard: Node + Express + PostgreSQL.
-It holds partner staff accounts, sessions, the audit log and, later,
-anonymized aggregates. It never holds photos, chat text, names or phone
+It holds partner staff accounts, sessions, the audit log, anonymized
+reports, safety programs and notifications. It never holds photos, chat text, names or phone
 numbers of the people HashGuard protects.
 
 ## First run
@@ -39,7 +39,15 @@ Demo accounts (password `HashGuard@2026`):
 `tharindu@safenet-demo.org` (Education Officer) is invited but has not set a
 password yet. `npm run db:setup` prints the invite link for that account.
 
-## What the API covers so far
+A second organization, **Lanka Schools Safety Network**
+(`admin@schools-demo.org`, same password), exists to show that partners never
+see each other's data.
+
+The demo data is about 1,800 fictional reports over the past year, with a
+three-week blackmail wave and rising AI-manipulated content, plus campaigns,
+sessions, resources and notifications.
+
+## What the API covers
 
 | Endpoint | Who | What |
 |---|---|---|
@@ -54,6 +62,15 @@ password yet. `npm run db:setup` prints the invite link for that account.
 | `GET /api/account/sessions`, `DELETE /api/account/sessions/:id`, `POST /api/account/sessions/sign-out-others` | signed in | see where you are signed in and sign out other devices |
 | `GET /api/settings`, `PATCH /api/settings/notifications` | signed in | dashboard defaults, sign-in policy, your own alert choices |
 | `PATCH /api/settings/organization` | Organization Admin | default reporting period and region |
+| `GET /api/analytics/overview`, `/regions`, `/export` | analytics.view (export: analytics.export) | KPIs, trends, categories, platforms, provinces, signed CSV |
+| `GET /api/analytics/threats` | threats.view | rising concern-and-platform patterns |
+| `GET /api/reports`, `/export`, `/:id` | reports.view | your organization's cases, summary CSV, case timeline |
+| `PATCH /api/reports/:id` | reports.update | move a case on, or hand it to an authority |
+| `GET/POST /api/campaigns`, `PATCH/DELETE /api/campaigns/:id` | campaigns.view / campaigns.manage | campaigns: drafts, publish, complete |
+| `POST /api/campaigns/:id/sessions` | campaigns.manage | log an awareness session (counts only) |
+| `GET /api/resources`, `/:slug` | resources.view | reviewed awareness materials |
+| `GET /api/notifications`, `/unread`, `POST /:id/read`, `/read-all` | signed in | your own notifications |
+| `POST /api/ingest/reports` | the mobile app (shared key) | receive an anonymized report |
 
 Every query is limited to the signed-in person's organization. Nobody can
 change their own role or access, so an organization always keeps an admin.
@@ -62,9 +79,24 @@ There is no email server in the local build: inviting someone shows a
 one-time link (valid 7 days) to send them yourself. Only a hash of the link's
 token is stored.
 
-## Checking an audit export
+## Privacy rules in the API
 
-Exports end with a line holding an HMAC-SHA256 signature of everything above
+- **k-anonymity:** any count below 5 leaves the server as `null` and shows
+  as “<5”. If hiding one count would let it be worked out from a total, the
+  next smallest is hidden too (`src/privacy.ts`).
+- **No misleading change:** a % change is only given when the previous period
+  is fully covered by data.
+- **Zero-image intake:** `/api/ingest/reports` accepts only `category`,
+  `platform`, `province` and `channel`, each from a fixed list. Any other
+  field (an image, a hash, text, a name, a location) rejects the whole
+  report. The body is capped at 2 KB and intake at 60 reports a minute.
+  Set `INGEST_KEY` (32+ characters) in `.env` to turn it on; the app sends it
+  in the `x-hashguard-ingest-key` header.
+- **Case notes** come from a fixed list, so nobody can type personal details.
+
+## Checking a signed export
+
+Audit, analytics and case exports end with a line holding an HMAC-SHA256 signature of everything above
 it. To check that a file has not been edited:
 
 ```
@@ -99,4 +131,5 @@ produced the export.
 | `npm run dev:all` | API and dashboard together |
 | `npm run db:setup` | Create / reset the database with demo data |
 | `npm run verify-export -- <file>` | Check a signed audit export |
+| `npm test` | Unit tests (privacy rules, zero-image intake) |
 | `npm run typecheck` | TypeScript check |
