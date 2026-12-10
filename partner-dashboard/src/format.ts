@@ -57,3 +57,6 @@ export function formatChange(change: number | null | undefined): string {
   if (change === null || change === undefined) return '';
   return change > 0 ? `+${change}%` : change < 0 ? `−${Math.abs(change)}%` : '0%';
 }
+
+/** "13 Nov", for tight table columns. */
+export const formatDay = (iso: string | null | undefined) => (iso ? dayMonth.format(new Date(iso)) : '—');

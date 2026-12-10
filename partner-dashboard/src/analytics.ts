@@ -12,3 +12,13 @@ export function chartAxis(trend: Trend) {
   const labels = trend.buckets.map((b) => bucketLabel(b, trend.granularity));
   return { labels, ticks: pickTicks(labels) };
 }
+
+/** Suggested prevention focus for each concern, used to start a campaign. */
+export const campaignFor: Record<string, string> = {
+  'Image-based abuse': 'Reporting options',
+  'AI-manipulated content': 'Reporting options',
+  'Online threats & blackmail': 'Reporting options',
+  'Unauthorized sharing': 'Healthy relationships online',
+  'Suspicious interactions': 'Digital privacy',
+  'Other concerns': 'Digital privacy',
+};
