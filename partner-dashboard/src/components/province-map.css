@@ -1,0 +1,67 @@
+.pmap {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(5, 64px);
+  grid-template-areas:
+    '.  n  .'
+    'nw nc e'
+    'w  c  e'
+    'sb u  e'
+    's  s  .';
+  gap: 6px;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+}
+.pmap--compact {
+  grid-template-rows: repeat(5, 30px);
+  max-width: 120px;
+  gap: 4px;
+}
+.pmap__tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  hyphens: manual;
+}
+.pmap--compact .pmap__tile {
+  border-radius: 6px;
+}
+button.pmap__tile {
+  cursor: pointer;
+}
+button.pmap__tile:hover {
+  filter: brightness(0.96);
+}
+.pmap__tile--lower {
+  background: #dcd1f5;
+  color: #3b2d73;
+}
+.pmap__tile--moderate {
+  background: #ad98de;
+  color: #241a4d;
+}
+.pmap__tile--higher {
+  background: #7054c8;
+  color: #fff;
+}
+.pmap__tile--hidden {
+  background: repeating-linear-gradient(135deg, #eceaf0 0 6px, #f6f5f8 6px 12px);
+  color: #6f6a7a;
+}
+.pmap__tile.is-selected {
+  outline: 3px solid #241a4d;
+  outline-offset: 2px;
+}
+button.pmap__tile:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
