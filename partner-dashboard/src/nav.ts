@@ -19,7 +19,7 @@ export const navGroups: NavGroup[] = [
     label: 'Prevention',
     items: [
       { label: 'Safety Programs', path: '/programs', icon: 'nav-programs' },
-      { label: 'Awareness Campaigns', path: '/campaigns/new', icon: 'nav-campaigns' },
+      { label: 'Awareness Campaigns', path: '/campaigns/new', icon: 'nav-campaigns', permission: 'campaigns.manage' },
       { label: 'Resource Library', path: '/resources', icon: 'nav-library' },
     ],
   },
