@@ -37,3 +37,13 @@ export async function notify(
     [orgId, kind, title, body, link ?? null, exceptUserId ?? null, fallback, allowed],
   );
 }
+
+/** Sends a notification to one person, if they want this kind. */
+export async function notifyUser(userId: string, kind: NotificationKey, { title, body, link }: { title: string; body: string; link?: string }) {
+  await query(
+    `INSERT INTO notifications (user_id, kind, title, body, link)
+     SELECT id, $2, $3, $4, $5 FROM users
+      WHERE id = $1 AND status = 'active' AND COALESCE((notification_prefs ->> $2)::boolean, $6)`,
+    [userId, kind, title, body, link ?? null, NOTIFICATIONS[kind].default],
+  );
+}

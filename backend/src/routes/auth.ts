@@ -5,6 +5,7 @@ import { Router } from 'express';
 import { audit } from '../audit.ts';
 import { config } from '../config.ts';
 import { query } from '../db.ts';
+import { notify } from '../notify.ts';
 import { permissionsFor, roles, type Role } from '../roles.ts';
 import { clearSessionCookie, requireAuth, startSession } from '../session.ts';
 import { hashToken, passwordProblem, str } from '../util.ts';
@@ -137,6 +138,12 @@ authRouter.post('/invite/accept', async (req, res) => {
     event: 'Invitation accepted',
     category: 'Team management',
   });
+  await notify(
+    invite.org_id,
+    'teamChanges',
+    { title: 'Invitation accepted', body: `A new ${roles[invite.role]} joined your organization.`, link: '/team' },
+    { exceptUserId: invite.id, permission: 'team.view' },
+  );
   await startSession(req, res, invite.id, false);
   res.json(await profile(invite.id));
 });

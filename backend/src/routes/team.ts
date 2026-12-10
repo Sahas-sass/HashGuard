@@ -6,6 +6,7 @@ import { audit } from '../audit.ts';
 import { query } from '../db.ts';
 import { permissionsFor, roles, type Role } from '../roles.ts';
 import { requirePermission } from '../session.ts';
+import { notify, notifyUser } from '../notify.ts';
 import { actor, EMAIL_RE, isUuid, newToken, str } from '../util.ts';
 
 export const teamRouter = Router();
@@ -157,6 +158,11 @@ teamRouter.patch('/:id', requirePermission('team.manage'), async (req, res) => {
       category: 'Access control',
       details: { member: m.id, from: roles[m.role], to: roles[role] },
     });
+    await notifyUser(m.id, 'teamChanges', {
+      title: 'Your role changed',
+      body: `Your role is now ${roles[role]}. What you can see and do in the portal has changed.`,
+      link: '/profile',
+    });
   }
   if (status !== m.status) {
     if (status === 'disabled') {
@@ -168,6 +174,16 @@ teamRouter.patch('/:id', requirePermission('team.manage'), async (req, res) => {
       category: 'Access control',
       details: { member: m.id },
     });
+    await notify(
+      req.user!.orgId,
+      'teamChanges',
+      {
+        title: status === 'disabled' ? 'Member access disabled' : 'Member access restored',
+        body: `A ${roles[m.role]}’s access to the portal was ${status === 'disabled' ? 'disabled' : 'restored'}.`,
+        link: '/team',
+      },
+      { exceptUserId: req.user!.id, permission: 'team.view' },
+    );
   }
   res.json(toMember(updated, req.user!.id));
 });
