@@ -5,7 +5,7 @@ import { api, ApiError } from '../api';
 import { initials, useAuth, type User } from '../auth';
 import { Icon } from '../components/Icon';
 import { Alert, Badge, Button, Card, CardHeader, LoadState, Modal, PageIntro } from '../components/ui';
-import { formatDate, timeAgo } from '../format';
+import { formatDate, formatDateTime, timeAgo } from '../format';
 import { errorMessage, fieldErrors, useApi } from '../useApi';
 import './pages.css';
 
@@ -52,7 +52,7 @@ function ProfileView({ account, onSaved }: { account: Account; onSaved: (a: Acco
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<'password' | null>(null);
+  const [dialog, setDialog] = useState<'password' | 'sessions' | null>(null);
   const [notice, setNotice] = useState('');
   const dirty = form.name.trim() !== account.name || form.language !== account.language;
 
@@ -86,7 +86,7 @@ function ProfileView({ account, onSaved }: { account: Account; onSaved: (a: Acco
       meta: account.passwordChangedAt ? `Changed ${changedWhen(account.passwordChangedAt)}` : 'Not set',
     },
     {
-      key: null,
+      key: 'sessions' as const,
       icon: 'globe',
       title: 'Active sessions',
       meta: account.activeSessions === 1 ? '1 signed-in session' : `${account.activeSessions} signed-in sessions`,
@@ -196,7 +196,105 @@ function ProfileView({ account, onSaved }: { account: Account; onSaved: (a: Acco
           }}
         />
       ) : null}
+      {dialog === 'sessions' ? (
+        <SessionsDialog
+          onClose={(remaining) => {
+            setDialog(null);
+            if (remaining !== undefined && remaining !== account.activeSessions) {
+              onSaved({ ...account, activeSessions: remaining });
+            }
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+type Session = {
+  id: string;
+  device: string;
+  signedInAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  current: boolean;
+};
+
+function SessionsDialog({ onClose }: { onClose: (remaining?: number) => void }) {
+  const list = useApi<{ sessions: Session[]; idleTimeoutMinutes: number }>('/account/sessions');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const sessions = list.data?.sessions;
+  const others = sessions?.filter((s) => !s.current) ?? [];
+
+  const run = async (key: string, request: () => Promise<unknown>) => {
+    setBusy(key);
+    setError('');
+    try {
+      await request();
+      list.reload();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <Modal
+      title="Active sessions"
+      description={
+        list.data
+          ? `Everywhere you are signed in. A session ends after ${list.data.idleTimeoutMinutes} minutes without use.`
+          : 'Everywhere you are signed in.'
+      }
+      onClose={() => onClose(sessions?.length)}
+      footer={
+        <>
+          {others.length > 1 ? (
+            <Button
+              variant="ghost"
+              disabled={!!busy}
+              onClick={() => run('all', () => api('/account/sessions/sign-out-others', { method: 'POST' }))}
+            >
+              {busy === 'all' ? 'Signing out…' : 'Sign out all others'}
+            </Button>
+          ) : null}
+          <Button onClick={() => onClose(sessions?.length)}>Done</Button>
+        </>
+      }
+    >
+      {error ? <Alert>{error}</Alert> : null}
+      {!sessions ? (
+        <LoadState loading={list.loading} error={list.error && errorMessage(list.error)} onRetry={list.reload} />
+      ) : (
+        <ul className="session-list">
+          {sessions.map((s) => (
+            <li key={s.id} className="session-row">
+              <span className="icon-tile icon-tile--sm">
+                <Icon name="globe" color="var(--primary)" />
+              </span>
+              <span className="list-row__body">
+                <span className="security-row__title">
+                  {s.device} {s.current ? <Badge tone="success">This session</Badge> : null}
+                </span>
+                <span className="list-row__meta">
+                  Signed in {formatDateTime(s.signedInAt)} · Last active {timeAgo(s.lastSeenAt).toLowerCase()}
+                </span>
+              </span>
+              {s.current ? null : (
+                <Button
+                  variant="ghost"
+                  disabled={!!busy}
+                  onClick={() => run(s.id, () => api(`/account/sessions/${s.id}`, { method: 'DELETE' }))}
+                >
+                  {busy === s.id ? 'Signing out…' : 'Sign out'}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
   );
 }
 
