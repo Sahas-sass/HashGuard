@@ -20,6 +20,9 @@ CREATE TABLE organizations (
   region          text NOT NULL,
   about           text NOT NULL DEFAULT '',
   verified_at     timestamptz,
+  -- Dashboard defaults chosen by the Organization Admin (Settings page).
+  default_period_days  int  NOT NULL DEFAULT 30 CHECK (default_period_days IN (7, 30, 90, 365)),
+  default_region       text NOT NULL DEFAULT 'All of Sri Lanka',
   created_at      timestamptz NOT NULL DEFAULT now(),
   updated_at      timestamptz NOT NULL DEFAULT now()
 );
@@ -37,6 +40,8 @@ CREATE TABLE users (
   status               text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'invited', 'disabled')),
   language             text NOT NULL DEFAULT 'en' CHECK (language IN ('en', 'si', 'ta')),
   password_changed_at  timestamptz,
+  -- Which alerts this person wants, e.g. {"threatAlerts": true}. Missing keys use the defaults in the API.
+  notification_prefs   jsonb NOT NULL DEFAULT '{}'::jsonb,
   last_active_at       timestamptz,
   -- Invitations: only a SHA-256 hash of the invite link's token is stored.
   invite_token_hash    text UNIQUE,
