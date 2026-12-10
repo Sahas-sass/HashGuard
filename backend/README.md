@@ -49,6 +49,11 @@ password yet. `npm run db:setup` prints the invite link for that account.
 | `GET /api/team` | Admin, Program Coordinator | members of the organization |
 | `POST /api/team/invite`, `PATCH/DELETE /api/team/:id` | Organization Admin | invite, change role, disable/restore, withdraw invite |
 | `GET /api/audit`, `/api/audit/export` | Organization Admin | filtered, paged audit log and signed CSV export |
+| `GET/PATCH /api/account` | signed in | your own profile: name and language |
+| `POST /api/account/password` | signed in | change your password; signs out your other sessions |
+| `GET /api/account/sessions`, `DELETE /api/account/sessions/:id`, `POST /api/account/sessions/sign-out-others` | signed in | see where you are signed in and sign out other devices |
+| `GET /api/settings`, `PATCH /api/settings/notifications` | signed in | dashboard defaults, sign-in policy, your own alert choices |
+| `PATCH /api/settings/organization` | Organization Admin | default reporting period and region |
 
 Every query is limited to the signed-in person's organization. Nobody can
 change their own role or access, so an organization always keeps an admin.
@@ -77,7 +82,9 @@ produced the export.
   server-side.
 - Sessions end after 30 minutes without activity, or after 8 hours
   (7 days with "Keep me signed in").
-- 5 wrong passwords for an email lock it for 15 minutes.
+- 5 wrong passwords for an email lock it for 15 minutes. Wrong current
+  passwords on the change-password form count toward the same limit.
+- Changing your password signs out all your other sessions.
 - Every sign-in, sign-out, failure and blocked action is written to
   `audit_events`. A database trigger stops anyone from changing or deleting
   audit rows.
