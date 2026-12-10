@@ -47,3 +47,5 @@ export const provinces = [
   'Uva Province',
   'Sabaragamuwa Province',
 ] as const;
+
+export const isUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);

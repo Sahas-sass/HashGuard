@@ -6,7 +6,7 @@ import { audit } from '../audit.ts';
 import { query } from '../db.ts';
 import { permissionsFor, roles, type Role } from '../roles.ts';
 import { requirePermission } from '../session.ts';
-import { actor, EMAIL_RE, newToken, str } from '../util.ts';
+import { actor, EMAIL_RE, isUuid, newToken, str } from '../util.ts';
 
 export const teamRouter = Router();
 
@@ -63,8 +63,6 @@ function inviteUrl(req: Request, token: string): string {
   const origin = req.get('origin') ?? 'http://localhost:5173';
   return `${origin}/invite/${token}`;
 }
-
-const isUuid = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
 
 teamRouter.get('/roles', (_req, res) => {
   res.json(

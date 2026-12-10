@@ -1,11 +1,11 @@
-// /api/account: the signed-in person's own account (profile and password).
+// /api/account: the signed-in person's own account (profile, password, sessions).
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 
 import { audit } from '../audit.ts';
 import { config } from '../config.ts';
 import { query } from '../db.ts';
-import { actor, passwordProblem, str } from '../util.ts';
+import { actor, isUuid, passwordProblem, str } from '../util.ts';
 import { profile } from './auth.ts';
 
 export const accountRouter = Router();
@@ -110,4 +110,75 @@ accountRouter.post('/password', async (req, res) => {
   );
   await audit({ ...actor(req), event: 'Password changed', category: 'Account', details: { otherSessionsSignedOut: signedOut.length } });
   res.json({ ...(await account(user.id)), otherSessionsSignedOut: signedOut.length });
+});
+
+/** "Edge on Windows" from a user-agent string; good enough to tell devices apart. */
+export function describeDevice(userAgent: string): string {
+  const browser =
+    /Edg\//.test(userAgent) ? 'Edge'
+    : /OPR\/|Opera/.test(userAgent) ? 'Opera'
+    : /Firefox\//.test(userAgent) ? 'Firefox'
+    : /Chrome\//.test(userAgent) ? 'Chrome'
+    : /Safari\//.test(userAgent) ? 'Safari'
+    : /curl\//.test(userAgent) ? 'Command line'
+    : 'Unknown browser';
+  const os =
+    /Windows/.test(userAgent) ? 'Windows'
+    : /Android/.test(userAgent) ? 'Android'
+    : /iPhone|iPad/.test(userAgent) ? 'iOS'
+    : /Mac OS X/.test(userAgent) ? 'macOS'
+    : /Linux/.test(userAgent) ? 'Linux'
+    : '';
+  return os ? `${browser} on ${os}` : browser;
+}
+
+type SessionRow = { id: string; user_agent: string; created_at: Date; last_seen_at: Date; expires_at: Date };
+
+accountRouter.get('/sessions', async (req, res) => {
+  const user = req.user!;
+  const rows = await query<SessionRow>(
+    `SELECT id, user_agent, created_at, last_seen_at, expires_at FROM sessions
+      WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()
+        AND last_seen_at > now() - make_interval(mins => $2)
+      ORDER BY (id = $3) DESC, last_seen_at DESC`,
+    [user.id, config.idleTimeoutMinutes, user.sessionId],
+  );
+  res.json({
+    sessions: rows.map((r) => ({
+      id: r.id,
+      device: describeDevice(r.user_agent),
+      signedInAt: r.created_at,
+      lastSeenAt: r.last_seen_at,
+      expiresAt: r.expires_at,
+      current: r.id === user.sessionId,
+    })),
+    idleTimeoutMinutes: config.idleTimeoutMinutes,
+  });
+});
+
+/** Signs out one of your other sessions. Use sign out for this one. */
+accountRouter.delete('/sessions/:id', async (req, res) => {
+  const user = req.user!;
+  const id = req.params.id as string;
+  if (!isUuid(id)) return res.status(404).json({ error: 'not_found' });
+  if (id === user.sessionId) return res.status(409).json({ error: 'current_session' });
+  const rows = await query(
+    'UPDATE sessions SET revoked_at = now() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL RETURNING id',
+    [id, user.id],
+  );
+  if (!rows.length) return res.status(404).json({ error: 'not_found' });
+  await audit({ ...actor(req), event: 'Signed out another session', category: 'Account' });
+  res.status(204).end();
+});
+
+accountRouter.post('/sessions/sign-out-others', async (req, res) => {
+  const user = req.user!;
+  const rows = await query(
+    'UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL RETURNING id',
+    [user.id, user.sessionId],
+  );
+  if (rows.length) {
+    await audit({ ...actor(req), event: 'Signed out all other sessions', category: 'Account', details: { count: rows.length } });
+  }
+  res.json({ signedOut: rows.length });
 });
