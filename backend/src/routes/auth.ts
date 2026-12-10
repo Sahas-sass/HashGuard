@@ -152,7 +152,7 @@ type ProfileRow = {
 };
 
 /** The signed-in person as the dashboard sees them. */
-async function profile(userId: string) {
+export async function profile(userId: string) {
   const [u] = await query<ProfileRow>(
     `SELECT u.id, u.name, u.email, u.role, u.language, o.id AS org_id, o.name AS org_name
        FROM users u JOIN organizations o ON o.id = u.org_id
