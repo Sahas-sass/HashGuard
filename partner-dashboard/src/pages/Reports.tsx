@@ -2,6 +2,7 @@
 // permitted metadata and status history only, never evidence or anything
 // about the person who reported.
 import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -55,8 +56,10 @@ const statusTone: Record<Status, BadgeTone> = {
 
 export function Reports() {
   const { can } = useAuth();
-  const [search, setSearch] = useState('');
-  const [q, setQ] = useState('');
+  // The top-bar search links here with ?q=.
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') ?? '');
+  const [q, setQ] = useState(params.get('q') ?? '');
   const [status, setStatus] = useState('');
   const [category, setCategory] = useState('');
   const [page, setPage] = useState(1);
@@ -69,6 +72,13 @@ export function Reports() {
     }, 300);
     return () => clearTimeout(t);
   }, [search]);
+  // A new top-bar search while already on this page.
+  const urlQ = params.get('q');
+  const [seenQ, setSeenQ] = useState(urlQ);
+  if (urlQ !== seenQ) {
+    setSeenQ(urlQ);
+    if (urlQ !== null) setSearch(urlQ);
+  }
 
   const filters = new URLSearchParams(Object.entries({ q, status, category }).filter(([, v]) => v));
   const list = useApi<ReportList>(`/reports?${filters}&page=${page}`);

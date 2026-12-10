@@ -1,6 +1,7 @@
 // Help & Support (Figma 12:9258): searchable articles by topic, and how to
 // reach partner support.
 import { useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import { Icon } from '../components/Icon';
 import { Button, Card, Modal, PageIntro } from '../components/ui';
@@ -8,7 +9,8 @@ import { topics, type Article, type Topic } from '../help';
 import './pages.css';
 
 export function Help() {
-  const [query, setQuery] = useState('');
+  // The top-bar search can open this page with a query.
+  const [query, setQuery] = useState(((useLocation().state ?? {}) as { q?: string }).q ?? '');
   const [topic, setTopic] = useState<Topic | null>(null);
   const [contact, setContact] = useState(false);
 

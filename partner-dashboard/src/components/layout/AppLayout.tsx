@@ -6,6 +6,7 @@ import { navGroups } from '../../nav';
 import { PeriodProvider, PERIODS, periodLabel, usePeriod } from '../../period';
 import { UnreadProvider, useUnread } from '../../unread';
 import { Icon } from '../Icon';
+import { PortalSearch } from './PortalSearch';
 import './layout.css';
 
 const titles: Record<string, string> = Object.fromEntries(
@@ -127,12 +128,7 @@ function Shell() {
             <p className="topbar__title">{title}</p>
           </div>
           <div className="topbar__actions">
-            <label className="topbar__search">
-              <Icon name="search" color="var(--text-subtle)" />
-              <span className="visually-hidden">Search portal</span>
-              <input type="search" placeholder="Search portal" />
-              <kbd>⌘ K</kbd>
-            </label>
+            <PortalSearch />
             <PeriodPicker />
             <span className="topbar__privacy">
               <Icon name="privacy-shield" color="var(--safe-ink)" />
