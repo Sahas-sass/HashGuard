@@ -257,3 +257,14 @@
     flex-direction: column;
   }
 }
+
+/* Second line under a table cell, e.g. the campaign behind an activity */
+.table-sub {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.seg button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -1,15 +1,39 @@
-// Dashboard overview (Figma 12:199). All numbers are fictional aggregates.
-import { useMemo, useState } from 'react';
+// Dashboard overview (Figma 12:199). Live aggregates from /api/analytics;
+// counts below 5 arrive as null and are shown as "<5".
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import mapUrl from '../assets/maps/sri-lanka-overview.svg';
-import { useUser } from '../auth';
-import { BarList, DonutChart, Legend, LineChart, Sparkline, lineColors } from '../components/charts';
+import { useAuth, useUser, type Permission } from '../auth';
+import { BarList, DonutChart, HIDDEN, Legend, LineChart, Sparkline, lineColors } from '../components/charts';
 import { Icon } from '../components/Icon';
-import { Badge, Card, CardHeader, DataTable, TextLink } from '../components/ui';
-import { concernCategories, novDays, partnerActivity, platformDistribution, trendSeries } from '../data/sample';
+import { ProvinceMap } from '../components/ProvinceMap';
+import { Badge, Card, CardHeader, DataTable, LoadState, TextLink } from '../components/ui';
+import { chartAxis, type Count, type Granularity, type Trend } from '../analytics';
+import { formatChange, formatDate, formatRange, timeAgo } from '../format';
+import { periodLabel, usePeriod } from '../period';
+import { errorMessage, useApi } from '../useApi';
 import './pages.css';
 import './dashboard.css';
+
+
+type Overview = {
+  period: { days: number; from: string; to: string };
+  updatedAt: string | null;
+  kpis: {
+    reported: { value: Count; change: number | null; spark: number[] };
+    active: { value: number };
+    resolved: { value: number; rate: number | null; spark: number[] };
+    emerging: { value: number; monitoring: number };
+    sessions: { value: number; institutions: number; spark: number[] };
+    organizations: { value: number };
+  };
+  trend: Trend;
+  categories: { label: string; value: Count }[];
+  platforms: { label: string; value: Count; pct: number | null }[];
+  topRegion: { name: string; reports: number; level: string } | null;
+  regions: { name: string; level: string }[];
+  activity: { activity: string; category: string; at: string; detail: string; team: string; status: string }[];
+};
 
 type Tone = 'brand' | 'warning' | 'success' | 'danger' | 'info';
 
@@ -21,42 +45,25 @@ const toneColor: Record<Tone, { bg: string; ink: string }> = {
   info: { bg: '#e6f3fa', ink: 'var(--info-ink)' },
 };
 
-const kpis: { icon: string; value: number; label: string; note: string; tone: Tone; spark: number[]; demo?: boolean; trend?: string }[] = [
-  { icon: 'doc-purple', value: 271, label: 'Reported Incidents', note: '', tone: 'brand', spark: [4, 6, 5, 8, 7, 10, 12], demo: true, trend: '12% vs previous period' },
-  { icon: 'search-alt', value: 46, label: 'Active Reports', note: 'Awaiting authorized action', tone: 'warning', spark: [5, 4, 6, 5, 7, 6, 8] },
-  { icon: 'check-alt', value: 189, label: 'Resolved Reports', note: '69.7% of period reports', tone: 'success', spark: [3, 5, 6, 6, 8, 9, 11] },
-  { icon: 'pulse-red', value: 8, label: 'Emerging Patterns', note: '2 require monitoring', tone: 'danger', spark: [2, 3, 2, 4, 3, 5, 6] },
-  { icon: 'graduation-alt', value: 24, label: 'Awareness Sessions', note: 'Across 11 institutions', tone: 'brand', spark: [3, 4, 4, 6, 5, 7, 8] },
-  { icon: 'building-alt', value: 18, label: 'Organizations Engaged', note: 'Within permitted network', tone: 'info', spark: [5, 5, 6, 6, 7, 7, 8] },
+const quickActions: { icon: string; title: string; meta: string; to: string; permission?: Permission; external?: boolean }[] = [
+  { icon: 'doc', title: 'View Reports', meta: 'Review permitted status data', to: '/reports', permission: 'reports.view' },
+  { icon: 'sparkles', title: 'Explore Threat Insights', meta: 'See emerging aggregate patterns', to: '/threats', permission: 'threats.view' },
+  { icon: 'megaphone', title: 'Create Campaign', meta: 'Plan a prevention program', to: '/campaigns/new', permission: 'campaigns.manage' },
+  { icon: 'chart', title: 'Export Analytics', meta: 'Signed CSV, small counts hidden', to: '/api/analytics/export', permission: 'analytics.export', external: true },
+  { icon: 'book', title: 'Resource Library', meta: 'Reviewed education materials', to: '/resources' },
 ];
-
-const quickActions = [
-  { icon: 'doc', title: 'View Reports', meta: 'Review permitted status data', to: '/reports' },
-  { icon: 'sparkles', title: 'Explore Threat Insights', meta: 'See emerging aggregate patterns', to: '/threats' },
-  { icon: 'megaphone', title: 'Create Campaign', meta: 'Plan a prevention program', to: '/campaigns/new' },
-  { icon: 'chart', title: 'Generate Report', meta: 'Export anonymized analytics', to: '/reports' },
-];
-
-type Period = 'daily' | 'weekly' | 'monthly';
-
-function aggregate(period: Period) {
-  if (period === 'daily') return { labels: novDays, series: trendSeries, ticks: ['01 Nov', '07 Nov', '14 Nov', '21 Nov', '30 Nov'] };
-  const size = period === 'weekly' ? 7 : 30;
-  const groups = Math.ceil(novDays.length / size);
-  const labels = Array.from({ length: groups }, (_, g) => (period === 'weekly' ? `Week ${g + 1}` : 'November'));
-  const series = trendSeries.map((s) => ({
-    name: s.name,
-    values: labels.map((_, g) => s.values.slice(g * size, g * size + size).reduce((a, b) => a + b, 0)),
-  }));
-  return { labels, series, ticks: labels };
-}
 
 export function Dashboard() {
   const user = useUser();
-  const [period, setPeriod] = useState<Period>('daily');
-  const trend = useMemo(() => aggregate(period), [period]);
+  const { can } = useAuth();
+  const { days } = usePeriod();
+  const [chosenG, setG] = useState<Granularity | null>(null);
+  // Monthly grouping needs at least 90 days; otherwise use the server's choice.
+  const g = chosenG === 'month' && days < 90 ? null : chosenG;
+  const overview = useApi<Overview>(`/analytics/overview?days=${days}${g ? `&g=${g}` : ''}`);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const data = overview.data;
 
   return (
     <>
@@ -72,39 +79,105 @@ export function Dashboard() {
               {user.organization.name}
             </span>
             <span>{user.roleLabel}</span>
-            <span>Updated 20 min ago</span>
+            {data?.updatedAt ? <span>Latest report {timeAgo(data.updatedAt).toLowerCase()}</span> : null}
           </p>
         </div>
         <div className="dash-anon">
           <Icon name="privacy-shield" color="var(--safe-ink)" />
           <span>
             <strong>All insights are anonymized</strong>
-            <span>Aggregated demo data · 01–30 Nov 2024</span>
+            <span>
+              {periodLabel(days)}
+              {data ? ` · ${formatRange(data.period.from, data.period.to)}` : ''} · counts below 5 hidden
+            </span>
           </span>
         </div>
       </div>
 
+      {!data ? (
+        <LoadState loading={overview.loading} error={overview.error && errorMessage(overview.error)} onRetry={overview.reload} />
+      ) : (
+        <DashboardBody data={data} g={g ?? data.trend.granularity} setG={setG} can={can} days={days} />
+      )}
+    </>
+  );
+}
+
+function DashboardBody({
+  data,
+  g,
+  setG,
+  can,
+  days,
+}: {
+  data: Overview;
+  g: Granularity;
+  setG: (g: Granularity) => void;
+  can: (p: Permission) => boolean;
+  days: number;
+}) {
+  const k = data.kpis;
+  const kpis: { icon: string; value: number | string; label: string; note: string; tone: Tone; spark?: number[]; trend?: number | null }[] = [
+    {
+      icon: 'doc-purple',
+      value: k.reported.value ?? HIDDEN,
+      label: 'Reported Incidents',
+      note: 'Across the HashGuard network',
+      tone: 'brand',
+      spark: k.reported.spark,
+      trend: k.reported.change,
+    },
+    { icon: 'search-alt', value: k.active.value, label: 'Active Reports', note: 'Open cases for your organization', tone: 'warning' },
+    {
+      icon: 'check-alt',
+      value: k.resolved.value,
+      label: 'Resolved Reports',
+      note: k.resolved.rate === null ? 'Of your period reports' : `${k.resolved.rate}% of your period reports`,
+      tone: 'success',
+      spark: k.resolved.spark,
+    },
+    {
+      icon: 'pulse-red',
+      value: k.emerging.value,
+      label: 'Emerging Patterns',
+      note: k.emerging.monitoring ? `${k.emerging.monitoring} more being monitored` : 'Sharp rises vs previous period',
+      tone: 'danger',
+    },
+    {
+      icon: 'graduation-alt',
+      value: k.sessions.value,
+      label: 'Awareness Sessions',
+      note: `Across ${k.sessions.institutions} institution${k.sessions.institutions === 1 ? '' : 's'}`,
+      tone: 'brand',
+      spark: k.sessions.spark,
+    },
+    { icon: 'building-alt', value: k.organizations.value, label: 'Organizations Engaged', note: 'Partners active in this period', tone: 'info' },
+  ];
+  const axis = chartAxis(data.trend);
+  const top = data.topRegion;
+
+  return (
+    <>
       <div className="kpi-grid">
-        {kpis.map((k) => (
-          <div key={k.label} className="card kpi">
-            <span className="kpi__icon" style={{ background: toneColor[k.tone].bg }}>
-              <Icon name={k.icon} color={toneColor[k.tone].ink} />
+        {kpis.map((kpi) => (
+          <div key={kpi.label} className="card kpi">
+            <span className="kpi__icon" style={{ background: toneColor[kpi.tone].bg }}>
+              <Icon name={kpi.icon} color={toneColor[kpi.tone].ink} />
             </span>
-            <p className="kpi__value">
-              {k.value}
-              {k.demo ? <span className="chip">Demo</span> : null}
-            </p>
-            <p className="kpi__label">{k.label}</p>
+            <p className="kpi__value">{kpi.value}</p>
+            <p className="kpi__label">{kpi.label}</p>
             <div className="kpi__foot">
-              {k.trend ? (
+              {kpi.trend !== undefined && kpi.trend !== null ? (
                 <span className="kpi__trend">
                   <Icon name="trend-up" size={13} color="#95631e" />
-                  {k.trend}
+                  {formatChange(kpi.trend)} vs previous period
                 </span>
               ) : (
-                <span className="kpi__note">{k.note}</span>
+                <span className="kpi__note">{kpi.note}</span>
               )}
-              <Sparkline values={k.spark} color={k.tone === 'danger' ? '#d0606f' : k.tone === 'success' ? lineColors[2] : lineColors[0]} />
+              {kpi.spark ? (
+                <Sparkline values={kpi.spark} color={kpi.tone === 'success' ? lineColors[2] : lineColors[0]} />
+              ) : null}
             </div>
           </div>
         ))}
@@ -116,46 +189,47 @@ export function Dashboard() {
             title="Digital Safety Trends"
             subtitle="Anonymized reporting activity over time."
             actions={
-              <div className="seg" role="tablist" aria-label="Period">
-                {(['daily', 'weekly', 'monthly'] as Period[]).map((p) => (
+              <div className="seg" role="tablist" aria-label="Group by">
+                {(['day', 'week', 'month'] as Granularity[]).map((p) => (
                   <button
                     key={p}
                     type="button"
                     role="tab"
-                    aria-selected={period === p}
-                    className={period === p ? 'is-active' : undefined}
-                    onClick={() => setPeriod(p)}
+                    aria-selected={g === p}
+                    className={g === p ? 'is-active' : undefined}
+                    disabled={p === 'month' && days < 90}
+                    onClick={() => setG(p)}
                   >
-                    {p[0].toUpperCase() + p.slice(1)}
+                    {p === 'day' ? 'Daily' : p === 'week' ? 'Weekly' : 'Monthly'}
                   </button>
                 ))}
               </div>
             }
           />
           <div className="chart-head">
-            <Legend items={trend.series.map((s, i) => ({ label: s.name, color: lineColors[i] }))} />
-            <span className="chart-hint">Hover for aggregate values</span>
+            <Legend items={data.trend.series.map((s, i) => ({ label: s.name, color: lineColors[i] }))} />
+            <span className="chart-hint">Gaps: fewer than 5 reports</span>
           </div>
           <LineChart
-            labels={trend.labels}
-            series={trend.series}
-            ticks={trend.ticks}
+            labels={axis.labels}
+            series={data.trend.series}
+            ticks={axis.ticks}
             area
             height={250}
-            ariaLabel="Digital safety trends, November 2024"
+            ariaLabel={`Digital safety trends, ${periodLabel(days).toLowerCase()}`}
           />
         </Card>
 
         <Card>
           <CardHeader title="Reported Concern Categories" subtitle="Aggregated, non-identifying categories." />
-          <DonutChart slices={concernCategories} />
+          <DonutChart slices={data.categories} total={k.reported.value} />
         </Card>
       </div>
 
       <div className="dash-row dash-row--even">
         <Card>
           <CardHeader title="Reported Platform Distribution" subtitle="Channel types mentioned in anonymized reports." />
-          <BarList rows={platformDistribution} />
+          <BarList rows={[...data.platforms].sort((a, b) => (b.value ?? 0) - (a.value ?? 0))} />
           <p className="card-note">
             <Icon name="alert-triangle" color="#9993a2" />
             Presence in reports does not imply platform responsibility.
@@ -169,18 +243,24 @@ export function Dashboard() {
             actions={<TextLink to="/geography">Explore map</TextLink>}
           />
           <div className="region">
-            <img src={mapUrl} width={130} height={215} alt="Map of Sri Lanka shaded by aggregate report volume per region" />
-            <div>
-              <h3 className="region__name">Western Province</h3>
-              <p className="region__value">
-                82 <span>aggregate reports</span>
-              </p>
-              <Badge tone="warning">Elevated reporting activity</Badge>
-              <p className="region__note">Minimum privacy threshold satisfied.</p>
-              <Link to="/geography" className="text-link">
-                View regional insights
-              </Link>
-            </div>
+            <ProvinceMap regions={data.regions} selected={top?.name} compact />
+            {top ? (
+              <div>
+                <h3 className="region__name">{top.name}</h3>
+                <p className="region__value">
+                  {top.reports} <span>aggregate reports</span>
+                </p>
+                <Badge tone={top.level === 'Higher' ? 'warning' : 'brand'}>
+                  {top.level === 'Higher' ? 'Highest reporting activity' : `${top.level} activity`}
+                </Badge>
+                <p className="region__note">Minimum privacy threshold satisfied.</p>
+                <Link to="/geography" className="text-link">
+                  View regional insights
+                </Link>
+              </div>
+            ) : (
+              <p className="region__note">Not enough reports in this period to show any province.</p>
+            )}
           </div>
         </Card>
       </div>
@@ -190,18 +270,31 @@ export function Dashboard() {
           <CardHeader
             title="Recent Partner Activity"
             subtitle="Organization-level actions only."
-            actions={<TextLink to="/audit">View audit log</TextLink>}
+            actions={can('audit.view') ? <TextLink to="/audit">View audit log</TextLink> : undefined}
           />
           <DataTable
             caption="Recent partner activity"
-            rows={partnerActivity}
-            rowKey={(r) => r.activity}
+            rows={data.activity}
+            rowKey={(r) => `${r.activity}-${r.detail}`}
+            empty="No partner activity in the last 60 days."
             columns={[
-              { header: 'Activity', cell: (r) => r.activity, strong: true },
+              {
+                header: 'Activity',
+                cell: (r) => (
+                  <>
+                    {r.activity}
+                    <span className="list-row__meta table-sub">{r.detail}</span>
+                  </>
+                ),
+                strong: true,
+              },
               { header: 'Category', cell: (r) => r.category },
-              { header: 'Date', cell: (r) => r.date },
+              { header: 'Date', cell: (r) => formatDate(r.at) },
               { header: 'Authorized team', cell: (r) => r.team },
-              { header: 'Status', cell: (r) => <Badge tone="success">{r.status}</Badge> },
+              {
+                header: 'Status',
+                cell: (r) => <Badge tone={r.status === 'Draft' ? 'neutral' : r.status === 'Published' ? 'brand' : 'success'}>{r.status}</Badge>,
+              },
             ]}
           />
         </Card>
@@ -209,18 +302,32 @@ export function Dashboard() {
         <Card>
           <CardHeader title="Quick Actions" subtitle="Common partner workflows" />
           <nav aria-label="Quick actions">
-            {quickActions.map((a) => (
-              <Link key={a.title} to={a.to} className="list-row quick-action">
-                <span className="icon-tile icon-tile--sm">
-                  <Icon name={a.icon} color="var(--primary)" />
-                </span>
-                <span className="list-row__body">
-                  <span className="security-row__title">{a.title}</span>
-                  <span className="list-row__meta">{a.meta}</span>
-                </span>
-                <Icon name="chevron-right" color="var(--text-subtle)" />
-              </Link>
-            ))}
+            {quickActions
+              .filter((a) => !a.permission || can(a.permission))
+              .slice(0, 4)
+              .map((a) => {
+                const body = (
+                  <>
+                    <span className="icon-tile icon-tile--sm">
+                      <Icon name={a.icon} color="var(--primary)" />
+                    </span>
+                    <span className="list-row__body">
+                      <span className="security-row__title">{a.title}</span>
+                      <span className="list-row__meta">{a.meta}</span>
+                    </span>
+                    <Icon name="chevron-right" color="var(--text-subtle)" />
+                  </>
+                );
+                return a.external ? (
+                  <a key={a.title} href={`${a.to}?days=${days}`} className="list-row quick-action" download>
+                    {body}
+                  </a>
+                ) : (
+                  <Link key={a.title} to={a.to} className="list-row quick-action">
+                    {body}
+                  </Link>
+                );
+              })}
           </nav>
         </Card>
       </div>
