@@ -11,6 +11,7 @@ import { campaignsRouter } from './routes/campaigns.ts';
 import { authRouter } from './routes/auth.ts';
 import { organizationRouter } from './routes/organization.ts';
 import { reportsRouter } from './routes/reports.ts';
+import { resourcesRouter } from './routes/resources.ts';
 import { settingsRouter } from './routes/settings.ts';
 import { teamRouter } from './routes/team.ts';
 import { requireAuth } from './session.ts';
@@ -32,6 +33,7 @@ app.use('/api/team', requireAuth, teamRouter);
 app.use('/api/audit', requireAuth, auditRouter);
 app.use('/api/reports', requireAuth, reportsRouter);
 app.use('/api/campaigns', requireAuth, campaignsRouter);
+app.use('/api/resources', requireAuth, resourcesRouter);
 app.use('/api/settings', requireAuth, settingsRouter);
 
 app.use('/api', (_req, res) => {
