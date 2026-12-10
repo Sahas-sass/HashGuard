@@ -103,13 +103,13 @@ campaignsRouter.get('/summary', async (req, res) => {
   const g = p.days <= 7 ? 'day' : p.days <= 90 ? 'week' : 'month';
   const n = g === 'day' ? p.days : g === 'week' ? Math.round(p.days / 7) : 12;
   const width = p.days / n;
-  const rows = await query<{ slot: number; sessions: number; modules: number }>(
+  const rows = await query<{ slot: number; participants: number; modules: number }>(
     `SELECT least(floor((held_on - $2::date) / $4::float)::int + 1, $5::int) AS slot,
-            count(*)::int AS sessions, sum(modules_completed)::int AS modules
+            sum(participants)::int AS participants, sum(modules_completed)::int AS modules
        FROM program_sessions WHERE org_id = $1 AND held_on >= $2 AND held_on <= $3 GROUP BY 1`,
     [orgId, from, to, width, n],
   );
-  const series = (key: 'sessions' | 'modules') => Array.from({ length: n }, (_, i) => rows.find((r) => r.slot === i + 1)?.[key] ?? 0);
+  const series = (key: 'participants' | 'modules') => Array.from({ length: n }, (_, i) => rows.find((r) => r.slot === i + 1)?.[key] ?? 0);
 
   const titles = await resourceTitles();
   const upcoming = await query<CampaignRow>(
@@ -125,7 +125,7 @@ campaignsRouter.get('/summary', async (req, res) => {
       buckets: Array.from({ length: n }, (_, i) => new Date(p.from.getTime() + i * width * 86_400_000)),
       // Session counts describe the partner's own work, not victims, so they are not suppressed.
       series: [
-        { name: 'Sessions held', values: series('sessions') },
+        { name: 'Participants reached', values: series('participants') },
         { name: 'Modules completed', values: series('modules') },
       ],
     },
