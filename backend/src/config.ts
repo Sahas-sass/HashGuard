@@ -26,4 +26,6 @@ export const config = {
   /** Wrong passwords allowed per email before a lockout. */
   maxFailedLogins: 5,
   lockoutMinutes: 15,
+  /** Shared key the mobile app sends with reports; intake is off when unset. */
+  ingestKey: (process.env.INGEST_KEY ?? '').length >= 32 ? process.env.INGEST_KEY! : null,
 };

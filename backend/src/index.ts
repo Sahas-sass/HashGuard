@@ -9,6 +9,7 @@ import { analyticsRouter } from './routes/analytics.ts';
 import { auditRouter } from './routes/audit.ts';
 import { campaignsRouter } from './routes/campaigns.ts';
 import { authRouter } from './routes/auth.ts';
+import { ingestRouter } from './routes/ingest.ts';
 import { notificationsRouter } from './routes/notifications.ts';
 import { organizationRouter } from './routes/organization.ts';
 import { reportsRouter } from './routes/reports.ts';
@@ -27,6 +28,7 @@ app.get('/api/health', async (_req, res) => {
   res.json({ ok: true });
 });
 app.use('/api/auth', authRouter);
+app.use('/api/ingest', ingestRouter);
 app.use('/api/account', requireAuth, accountRouter);
 app.use('/api/analytics', requireAuth, analyticsRouter);
 app.use('/api/organization', requireAuth, organizationRouter);
