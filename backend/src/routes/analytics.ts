@@ -36,29 +36,37 @@ function granularity(value: unknown, days: number): Granularity {
 
 const periodJson = (p: Period) => ({ days: p.days, from: p.from, to: p.to });
 
+/** How many equal windows a period is split into for a given grouping. */
+export function bucketCount(days: number, g: Granularity): number {
+  const size = g === 'day' ? 1 : g === 'week' ? 7 : 365 / 12;
+  return Math.max(1, Math.round(days / size));
+}
+
 /**
- * Counts per time bucket for each named filter, with empty buckets as 0.
+ * Counts per time window for each named filter, with empty windows as 0.
+ * Windows are equal in length and end now, so the last one is never a
+ * half-finished week or month that would look like a sudden drop.
  * `filters` are SQL conditions on `r` using parameters from $4 on.
  */
 async function bucketed(p: Period, g: Granularity, filters: { name: string; sql: string }[], params: unknown[] = []) {
-  const counts = filters.map((f, i) => `count(r.id) FILTER (WHERE ${f.sql}) AS c${i}`).join(', ');
-  const rows = await query<Record<string, string | Date>>(
-    `WITH b AS (
-       SELECT generate_series(date_trunc($1, $2::timestamptz AT TIME ZONE '${TZ}'),
-                              date_trunc($1, $3::timestamptz AT TIME ZONE '${TZ}'),
-                              ('1 ' || $1)::interval) AS bucket
-     )
-     SELECT b.bucket, ${counts}
-       FROM b LEFT JOIN reports r
-         ON date_trunc($1, r.received_at AT TIME ZONE '${TZ}') = b.bucket
-        AND r.received_at >= $2 AND r.received_at < $3
-      GROUP BY b.bucket ORDER BY b.bucket`,
-    [g, p.from, p.to, ...params],
+  const n = bucketCount(p.days, g);
+  const width = (p.to.getTime() - p.from.getTime()) / n;
+  const counts = filters.map((f, i) => `count(*) FILTER (WHERE ${f.sql})::int AS c${i}`).join(', ');
+  const rows = await query<Record<string, number>>(
+    `SELECT least(width_bucket(extract(epoch FROM r.received_at), extract(epoch FROM $1::timestamptz),
+                              extract(epoch FROM $2::timestamptz), $3::int), $3::int) AS slot, ${counts}
+       FROM reports r WHERE r.received_at >= $1 AND r.received_at < $2
+      GROUP BY 1`,
+    [p.from, p.to, n, ...params],
   );
+  const bySlot = new Map(rows.map((r) => [Number(r.slot), r]));
   return {
     granularity: g,
-    buckets: rows.map((r) => r.bucket as Date),
-    series: filters.map((f, i) => ({ name: f.name, values: rows.map((r) => suppress(Number(r[`c${i}`]))) })),
+    buckets: Array.from({ length: n }, (_, i) => new Date(p.from.getTime() + i * width)),
+    series: filters.map((f, i) => ({
+      name: f.name,
+      values: Array.from({ length: n }, (_, slot) => suppress(Number(bySlot.get(slot + 1)?.[`c${i}`] ?? 0))),
+    })),
   };
 }
 
