@@ -9,6 +9,7 @@ import bcrypt from 'bcryptjs';
 import pg from 'pg';
 
 import '../src/config.ts';
+import { seedCampaigns, seedNotifications, seedReports, seedResources } from './demo-data.ts';
 
 const DEMO_PASSWORD = 'HashGuard@2026';
 const database = process.env.PGDATABASE ?? 'hashguard';
@@ -28,6 +29,7 @@ await admin.end();
 // 2. Rebuild the tables and seed them in one transaction.
 const db = new pg.Client({ database });
 let inviteLink = '';
+let summary = '';
 await db.connect();
 try {
   await db.query('BEGIN');
@@ -76,21 +78,49 @@ try {
   );
   inviteLink = `http://localhost:5173/invite/${inviteToken}`;
 
-  // Earlier activity, so the audit log is not empty on first open.
+  // Earlier activity (days ago), so the audit log is not empty on first open.
   const history = [
-    ['Team invitation sent', 'org_admin', 'Organization Admin', '2024-11-17T14:06:00+05:30', 'Team management', 'Success'],
-    ['Member permissions changed', 'org_admin', 'Organization Admin', '2024-11-18T11:22:00+05:30', 'Access control', 'Success'],
-    ['Analytics PDF exported', 'program_coordinator', 'Program Coordinator', '2024-11-18T16:40:00+05:30', 'Data export', 'Success'],
-    ['Invalid access attempt blocked', 'viewer', 'Viewer', '2024-11-16T19:31:00+05:30', 'Access control', 'Blocked'],
-    ['Report status updated', 'response_liaison', 'Response Liaison', '2024-11-19T08:52:00+05:30', 'Report workflow', 'Success'],
+    ['Invalid access attempt blocked', 'viewer', 'Viewer', 9.2, 'Access control', 'Blocked'],
+    ['Team invitation sent', 'org_admin', 'Organization Admin', 8.1, 'Team management', 'Success'],
+    ['Member permissions changed', 'org_admin', 'Organization Admin', 7.4, 'Access control', 'Success'],
+    ['Analytics export downloaded', 'program_coordinator', 'Program Coordinator', 6.3, 'Data export', 'Success'],
+    ['Report status updated', 'response_liaison', 'Response Liaison', 5.6, 'Report workflow', 'Success'],
   ] as const;
-  for (const [event, roleKey, roleLabel, at, category, result] of history) {
+  for (const [event, roleKey, roleLabel, daysAgo, category, result] of history) {
     await db.query(
       `INSERT INTO audit_events (org_id, actor_id, actor_role, event, category, result, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [org.id, ids[roleKey], roleLabel, event, category, result, at],
+       VALUES ($1, $2, $3, $4, $5, $6, now() - make_interval(secs => $7))`,
+      [org.id, ids[roleKey], roleLabel, event, category, result, daysAgo * 86_400],
     );
   }
+
+  // A second partner, so tenant isolation can be shown: its admin never sees
+  // SafeNet's cases, members or audit log, and SafeNet never sees theirs.
+  const { rows: [schools] } = await db.query<{ id: string }>(
+    `INSERT INTO organizations (name, org_type, focus, official_email, contact_number, region, about, verified_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, now() - interval '200 days') RETURNING id`,
+    [
+      'Lanka Schools Safety Network',
+      'Education network',
+      'School network · Student wellbeing',
+      'partners@schools-demo.org',
+      '+94 81 000 0000 (fictional)',
+      'Central Province, Sri Lanka',
+      'A fictional network of schools running student digital-wellbeing programs.',
+    ],
+  );
+  await db.query(
+    `INSERT INTO users (org_id, name, email, password_hash, role, status, password_changed_at)
+     VALUES ($1, 'Kavindi W.', 'admin@schools-demo.org', $2, 'org_admin', 'active', now() - interval '20 days')`,
+    [schools.id, hash],
+  );
+
+  const demoIds = { safenet: org.id, schools: schools.id, users: ids };
+  const resourceIds = await seedResources(db);
+  const reportCount = await seedReports(db, demoIds);
+  const { campaigns, sessions } = await seedCampaigns(db, demoIds, resourceIds);
+  await seedNotifications(db, demoIds);
+  summary = `${reportCount} anonymized reports, ${campaigns} campaigns, ${sessions} awareness sessions, ${resourceIds.length} resources`;
 
   await db.query('COMMIT');
 } catch (err) {
@@ -100,6 +130,7 @@ try {
   await db.end();
 }
 
-console.log(`Database ${database} is ready.`);
+console.log(`Database ${database} is ready: ${summary}.`);
 console.log(`Invite link for Tharindu (Education Officer): ${inviteLink}`);
 console.log(`Demo sign-in: dinithi@safenet-demo.org (or malith@ for Organization Admin) / ${DEMO_PASSWORD}`);
+console.log(`Second organization (tenant isolation): admin@schools-demo.org / ${DEMO_PASSWORD}`);
