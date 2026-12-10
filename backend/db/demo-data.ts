@@ -233,7 +233,7 @@ export async function seedCampaigns(db: pg.Client, ids: Ids, resourceIds: string
                               created_by, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11) RETURNING id`,
       [ids.safenet, title, category, isoDate(startMs), isoDate(endMs), aud, langs, chosen.length ? chosen : resourceIds.slice(0, 1),
-        status, ids.users.program_coordinator, new Date(startMs - 20 * DAY)],
+        status, ids.users.program_coordinator, new Date(Math.min(startMs - 20 * DAY, now - 2 * DAY))],
     );
     campaigns.push({ id: c.id, start: startMs, end: endMs });
   }
