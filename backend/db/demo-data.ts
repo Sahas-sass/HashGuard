@@ -13,7 +13,7 @@ import {
 } from '../src/taxonomy.ts';
 
 /** Small seeded random generator (mulberry32). */
-function random(seed: number) {
+export function random(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -99,8 +99,8 @@ function newRef(when: Date, used: Set<string>) {
   }
 }
 
-type Member = { id: string; role: string; status: string };
-type Ids = {
+export type Member = { id: string; role: string; status: string };
+export type Ids = {
   safenet: string;
   schools: string;
   /** The first member with each role. */

@@ -9,6 +9,7 @@ import bcrypt from 'bcryptjs';
 import pg from 'pg';
 
 import '../src/config.ts';
+import { seedAudit } from './demo-activity.ts';
 import { seedCampaigns, seedNotifications, seedReports, seedResources } from './demo-data.ts';
 
 const DEMO_PASSWORD = 'HashGuard@2026';
@@ -86,22 +87,6 @@ try {
   );
   inviteLink = `http://localhost:5173/invite/${inviteToken}`;
 
-  // Earlier activity (days ago), so the audit log is not empty on first open.
-  const history = [
-    ['Invalid access attempt blocked', 'viewer', 'Viewer', 9.2, 'Access control', 'Blocked'],
-    ['Team invitation sent', 'org_admin', 'Organization Admin', 8.1, 'Team management', 'Success'],
-    ['Member permissions changed', 'org_admin', 'Organization Admin', 7.4, 'Access control', 'Success'],
-    ['Analytics export downloaded', 'program_coordinator', 'Program Coordinator', 6.3, 'Data export', 'Success'],
-    ['Report status updated', 'response_liaison', 'Response Liaison', 5.6, 'Report workflow', 'Success'],
-  ] as const;
-  for (const [event, roleKey, roleLabel, daysAgo, category, result] of history) {
-    await db.query(
-      `INSERT INTO audit_events (org_id, actor_id, actor_role, event, category, result, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, now() - make_interval(secs => $7))`,
-      [org.id, ids[roleKey], roleLabel, event, category, result, daysAgo * 86_400],
-    );
-  }
-
   // A second partner, so tenant isolation can be shown: its admin never sees
   // SafeNet's cases, members or audit log, and SafeNet never sees theirs.
   const { rows: [schools] } = await db.query<{ id: string }>(
@@ -141,7 +126,8 @@ try {
   const reportCount = await seedReports(db, demoIds);
   const { campaigns, sessions } = await seedCampaigns(db, demoIds, resourceIds);
   await seedNotifications(db, demoIds);
-  summary = `${reportCount} anonymized reports, ${campaigns} campaigns, ${sessions} awareness sessions, ${resourceIds.length} resources`;
+  const auditCount = await seedAudit(db, demoIds);
+  summary = `${reportCount} anonymized reports, ${campaigns} campaigns, ${sessions} awareness sessions, ${resourceIds.length} resources, ${auditCount} audit events`;
 
   await db.query('COMMIT');
 } catch (err) {
