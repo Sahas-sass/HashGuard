@@ -1,11 +1,13 @@
--- HashGuard partner dashboard: Phase 2A schema (orgs, people, sessions, audit).
+-- HashGuard partner dashboard schema: organizations, people, sessions, audit,
+-- anonymized reports, prevention campaigns, resources and notifications.
 -- Running this file resets the database: every table is dropped and rebuilt.
 --
 -- Privacy rule for this database: it holds partner staff accounts and
 -- anonymized aggregates only. No victim photos, chat text, names or phone
 -- numbers ever belong here.
 
-DROP TABLE IF EXISTS login_attempts, audit_events, sessions, users, organizations CASCADE;
+DROP TABLE IF EXISTS notifications, resources, program_sessions, campaigns, report_events, reports,
+  login_attempts, audit_events, sessions, users, organizations CASCADE;
 DROP FUNCTION IF EXISTS audit_events_append_only() CASCADE;
 
 -- Partner organizations (NGOs, schools, CERT). Every other row belongs to one,
@@ -97,3 +99,99 @@ CREATE TABLE login_attempts (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX login_attempts_email_time_idx ON login_attempts (lower(email), created_at DESC);
+
+-- Anonymized reports. A report arrives from the HashGuard mobile app (or a
+-- partner referral) as a category, a platform type and a province only: no
+-- images, hashes, messages, names, phone numbers or exact places. The
+-- reference id is random and means nothing outside HashGuard.
+CREATE TABLE reports (
+  id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  ref              text NOT NULL UNIQUE,
+  category         text NOT NULL,
+  platform         text NOT NULL,
+  province         text NOT NULL,
+  channel          text NOT NULL CHECK (channel IN ('Mobile app', 'Partner referral')),
+  status           text NOT NULL DEFAULT 'awaiting_review' CHECK (status IN (
+                     'awaiting_review', 'in_progress', 'submitted', 'awaiting_response', 'resolved')),
+  -- The partner organization responsible for follow-up; null = not yet routed.
+  assigned_org_id  uuid REFERENCES organizations(id) ON DELETE SET NULL,
+  assigned_team    text NOT NULL DEFAULT '',
+  -- Authority the case was handed to (e.g. Sri Lanka CERT), if any.
+  handover_to      text,
+  received_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX reports_received_idx ON reports (received_at);
+CREATE INDEX reports_org_idx ON reports (assigned_org_id, received_at DESC);
+
+-- What happened to a report, step by step. Notes are chosen from fixed,
+-- non-identifying phrases; there is no free text.
+CREATE TABLE report_events (
+  id          bigserial PRIMARY KEY,
+  report_id   uuid NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+  status      text NOT NULL,
+  note        text NOT NULL DEFAULT '',
+  actor_id    uuid REFERENCES users(id) ON DELETE SET NULL,
+  actor_role  text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX report_events_report_idx ON report_events (report_id, created_at);
+
+-- Prevention campaigns planned by a partner organization.
+CREATE TABLE campaigns (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  org_id        uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  title         text NOT NULL,
+  category      text NOT NULL,
+  starts_on     date,
+  ends_on       date,
+  audiences     text[] NOT NULL DEFAULT '{}',
+  languages     text[] NOT NULL DEFAULT '{}',
+  resource_ids  uuid[] NOT NULL DEFAULT '{}',
+  status        text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'completed')),
+  created_by    uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  CHECK (ends_on IS NULL OR starts_on IS NULL OR ends_on >= starts_on)
+);
+CREATE INDEX campaigns_org_idx ON campaigns (org_id, starts_on);
+
+-- Awareness sessions held for a campaign. Counts only, never attendee names.
+CREATE TABLE program_sessions (
+  id                 bigserial PRIMARY KEY,
+  org_id             uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  campaign_id        uuid REFERENCES campaigns(id) ON DELETE SET NULL,
+  held_on            date NOT NULL,
+  institution_type   text NOT NULL,
+  institution_code   text NOT NULL,   -- e.g. "SCH-014": tells institutions apart without naming them
+  participants       int NOT NULL CHECK (participants >= 0),
+  modules_completed  int NOT NULL CHECK (modules_completed >= 0)
+);
+CREATE INDEX program_sessions_org_idx ON program_sessions (org_id, held_on);
+
+-- Reviewed education materials, shared by every partner.
+CREATE TABLE resources (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  slug        text NOT NULL UNIQUE,
+  title       text NOT NULL,
+  tag         text NOT NULL,
+  audience    text NOT NULL CHECK (audience IN ('Students', 'Parents', 'Educators', 'All audiences')),
+  languages   text[] NOT NULL,
+  minutes     int NOT NULL,
+  summary     text NOT NULL,
+  body        text[] NOT NULL,            -- paragraphs
+  reviewed_at date NOT NULL
+);
+
+-- In-portal notifications for one person. Never contain case details.
+CREATE TABLE notifications (
+  id          bigserial PRIMARY KEY,
+  user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind        text NOT NULL,              -- matches a notification preference key
+  title       text NOT NULL,
+  body        text NOT NULL,
+  link        text,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  read_at     timestamptz
+);
+CREATE INDEX notifications_user_idx ON notifications (user_id, created_at DESC);
