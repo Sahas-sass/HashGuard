@@ -140,9 +140,13 @@ type DataTableProps<T> = {
   chevron?: boolean;
   /** Shown in place of rows when there are none. */
   empty?: ReactNode;
+  /** Makes rows open something; the chevron becomes a keyboard-reachable button. */
+  onRowClick?: (row: T) => void;
+  /** Accessible name for a row's open button, e.g. "Open HG-26-K7Q2XM". */
+  rowLabel?: (row: T) => string;
 };
 
-export function DataTable<T>({ columns, rows, rowKey, caption, chevron, empty }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, rowKey, caption, chevron, empty, onRowClick, rowLabel }: DataTableProps<T>) {
   return (
     <div className="table-wrap">
       <table className="table">
@@ -170,7 +174,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, chevron, empty }:
             </tr>
           ) : null}
           {rows.map((r) => (
-            <tr key={rowKey(r)}>
+            <tr key={rowKey(r)} className={onRowClick ? 'is-clickable' : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}>
               {columns.map((c) => (
                 <td key={c.header} className={c.strong ? 'is-strong' : undefined}>
                   {c.cell(r)}
@@ -178,7 +182,21 @@ export function DataTable<T>({ columns, rows, rowKey, caption, chevron, empty }:
               ))}
               {chevron ? (
                 <td className="table__chevron">
-                  <Icon name="chevron-right" color="var(--text-subtle)" />
+                  {onRowClick ? (
+                    <button
+                      type="button"
+                      className="table__open"
+                      aria-label={rowLabel ? rowLabel(r) : 'Open'}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRowClick(r);
+                      }}
+                    >
+                      <Icon name="chevron-right" color="var(--text-subtle)" />
+                    </button>
+                  ) : (
+                    <Icon name="chevron-right" color="var(--text-subtle)" />
+                  )}
                 </td>
               ) : null}
             </tr>
