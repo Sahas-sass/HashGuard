@@ -10,8 +10,8 @@ export const navGroups: NavGroup[] = [
     label: 'Overview',
     items: [
       { label: 'Dashboard', path: '/dashboard', icon: 'nav-dashboard' },
-      { label: 'Threat Intelligence', path: '/threats', icon: 'nav-threat' },
-      { label: 'Reports & Cases', path: '/reports', icon: 'nav-reports' },
+      { label: 'Threat Intelligence', path: '/threats', icon: 'nav-threat', permission: 'threats.view' },
+      { label: 'Reports & Cases', path: '/reports', icon: 'nav-reports', permission: 'reports.view' },
       { label: 'Geographic Insights', path: '/geography', icon: 'nav-geo' },
     ],
   },
