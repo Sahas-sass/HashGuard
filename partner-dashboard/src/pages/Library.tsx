@@ -1,5 +1,7 @@
-// Awareness Resource Library (Figma 12:5297). Filter by audience or language.
+// Awareness Resource Library (Figma 12:5297). Reviewed materials from the API;
+// filter by audience or language and open one to read it.
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import imgImageAbuse from '../assets/library/image-abuse.svg';
 import imgPrivacy from '../assets/library/privacy.svg';
@@ -7,30 +9,36 @@ import imgReporting from '../assets/library/reporting.svg';
 import imgSocial from '../assets/library/social.svg';
 import imgSupporting from '../assets/library/supporting.svg';
 import imgThreats from '../assets/library/threats.svg';
+import { useAuth } from '../auth';
 import { Icon } from '../components/Icon';
-import { Card, PageIntro, SearchField } from '../components/ui';
+import { Button, Card, LoadState, Modal, PageIntro, SearchField } from '../components/ui';
+import { formatDate } from '../format';
+import { errorMessage, useApi } from '../useApi';
 import './pages.css';
 
 type Resource = {
+  id: string;
+  slug: string;
   title: string;
   tag: string;
   audience: 'Students' | 'Parents' | 'Educators' | 'All audiences';
-  languages: ('English' | 'Sinhala' | 'Tamil')[];
+  languages: string[];
   minutes: number;
-  img: string;
-  tint: string;
+  summary: string;
+  reviewedAt: string;
+  usedInCampaigns: number;
 };
 
-const all3: Resource['languages'] = ['English', 'Sinhala', 'Tamil'];
-
-const resources: Resource[] = [
-  { title: 'Recognizing Online Threats', tag: 'Safety basics', audience: 'Students', languages: ['English', 'Sinhala'], minutes: 6, img: imgThreats, tint: '#ede7ff' },
-  { title: 'Understanding Image-Based Abuse', tag: 'Digital dignity', audience: 'Educators', languages: ['English', 'Tamil'], minutes: 8, img: imgImageAbuse, tint: '#fae7f1' },
-  { title: 'Protecting Digital Privacy', tag: 'Privacy', audience: 'All audiences', languages: all3, minutes: 5, img: imgPrivacy, tint: '#e3f1f6' },
-  { title: 'Safe Social Media Practices', tag: 'Social safety', audience: 'Students', languages: all3, minutes: 7, img: imgSocial, tint: '#ffeddf' },
-  { title: 'Understanding Reporting Options', tag: 'Support', audience: 'Parents', languages: ['English', 'Sinhala'], minutes: 6, img: imgReporting, tint: '#fae7f1' },
-  { title: 'Supporting Someone Experiencing Abuse', tag: 'Support', audience: 'Educators', languages: all3, minutes: 9, img: imgSupporting, tint: '#e3f1f6' },
-];
+/** Illustration and tint for each resource; unknown ones get the privacy art. */
+const art: Record<string, { img: string; tint: string }> = {
+  'recognizing-online-threats': { img: imgThreats, tint: '#ede7ff' },
+  'understanding-image-based-abuse': { img: imgImageAbuse, tint: '#fae7f1' },
+  'protecting-digital-privacy': { img: imgPrivacy, tint: '#e3f1f6' },
+  'safe-social-media-practices': { img: imgSocial, tint: '#ffeddf' },
+  'understanding-reporting-options': { img: imgReporting, tint: '#fae7f1' },
+  'supporting-someone-experiencing-abuse': { img: imgSupporting, tint: '#e3f1f6' },
+};
+const artFor = (slug: string) => art[slug] ?? { img: imgPrivacy, tint: '#e3f1f6' };
 
 const filters = ['All resources', 'Students', 'Parents', 'Educators', 'English', 'Sinhala', 'Tamil'] as const;
 type Filter = (typeof filters)[number];
@@ -42,13 +50,17 @@ function matches(r: Resource, f: Filter) {
 }
 
 export function Library() {
+  const list = useApi<{ resources: Resource[] }>('/resources');
   const [filter, setFilter] = useState<Filter>('All resources');
   const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return resources.filter((r) => matches(r, filter) && (!q || `${r.title} ${r.tag}`.toLowerCase().includes(q)));
-  }, [filter, query]);
+    return (list.data?.resources ?? []).filter(
+      (r) => matches(r, filter) && (!q || `${r.title} ${r.tag} ${r.summary}`.toLowerCase().includes(q)),
+    );
+  }, [list.data, filter, query]);
 
   return (
     <>
@@ -73,31 +85,78 @@ export function Library() {
         ))}
       </div>
 
-      <div className="grid grid--3">
-        {shown.map((r) => (
-          <Card key={r.title} className="resource">
-            <div className="resource__thumb" style={{ background: r.tint }}>
-              <img src={r.img} width={34} height={34} alt="" />
-            </div>
-            <span className="chip resource__tag">{r.tag}</span>
-            <h2 className="resource__title">{r.title}</h2>
-            <p className="list-row__meta">
-              {r.audience} · {r.languages.length === 3 ? '3 languages' : r.languages.join(' · ')}
-            </p>
-            <div className="resource__foot">
-              <span className="resource__time">
-                <Icon name="clock" color="#96909f" />
-                {r.minutes} min read
-              </span>
-              <button type="button" className="text-link">
-                View resource
-                <Icon name="arrow-right" size={16} />
-              </button>
-            </div>
-          </Card>
-        ))}
-      </div>
-      {shown.length === 0 ? <p className="empty">No resources match this filter.</p> : null}
+      {!list.data ? (
+        <LoadState loading={list.loading} error={list.error && errorMessage(list.error)} onRetry={list.reload} />
+      ) : (
+        <>
+          <div className="grid grid--3">
+            {shown.map((r) => (
+              <Card key={r.id} className="resource">
+                <div className="resource__thumb" style={{ background: artFor(r.slug).tint }}>
+                  <img src={artFor(r.slug).img} width={34} height={34} alt="" />
+                </div>
+                <span className="chip resource__tag">{r.tag}</span>
+                <h2 className="resource__title">{r.title}</h2>
+                <p className="list-row__meta">
+                  {r.audience} · {r.languages.length === 3 ? '3 languages' : r.languages.join(' · ')}
+                </p>
+                <div className="resource__foot">
+                  <span className="resource__time">
+                    <Icon name="clock" color="#96909f" />
+                    {r.minutes} min read
+                  </span>
+                  <button type="button" className="text-link" onClick={() => setOpen(r.slug)}>
+                    View resource
+                    <Icon name="arrow-right" size={16} />
+                  </button>
+                </div>
+              </Card>
+            ))}
+          </div>
+          {shown.length === 0 ? <p className="empty">No resources match this filter.</p> : null}
+        </>
+      )}
+
+      {open ? <ResourceDialog slug={open} onClose={() => setOpen(null)} /> : null}
     </>
+  );
+}
+
+function ResourceDialog({ slug, onClose }: { slug: string; onClose: () => void }) {
+  const navigate = useNavigate();
+  const { can } = useAuth();
+  const r = useApi<Resource & { body: string[] }>(`/resources/${slug}`);
+  const d = r.data;
+
+  return (
+    <Modal
+      wide
+      title={d?.title ?? 'Resource'}
+      description={d ? `${d.tag} · ${d.audience} · ${d.minutes} min read` : undefined}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Close
+          </Button>
+          {can('campaigns.manage') ? <Button onClick={() => navigate('/campaigns/new')}>Use in a campaign</Button> : null}
+        </>
+      }
+    >
+      {!d ? (
+        <LoadState loading={r.loading} error={r.error && errorMessage(r.error)} onRetry={r.reload} />
+      ) : (
+        <article className="reader">
+          <p className="reader__summary">{d.summary}</p>
+          {d.body.map((para) => (
+            <p key={para}>{para}</p>
+          ))}
+          <p className="list-row__meta">
+            Available in {d.languages.join(', ')} · Reviewed {formatDate(d.reviewedAt)} · Used in {d.usedInCampaigns} of your
+            campaigns
+          </p>
+        </article>
+      )}
+    </Modal>
   );
 }

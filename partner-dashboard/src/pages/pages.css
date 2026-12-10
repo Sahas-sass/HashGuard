@@ -1115,3 +1115,15 @@ button.status-card:hover {
 .timeline__dot--success {
   background: #3e9a5f;
 }
+
+/* Resource reader */
+.reader p {
+  margin: 0 0 14px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+.reader .reader__summary {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
