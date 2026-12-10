@@ -173,6 +173,14 @@ export async function seedReports(db: pg.Client, ids: Ids) {
     }
   }
 
+  // Case updates are made by the organization's Response Liaisons.
+  const liaisons = (members: Member[]) => members.filter((m) => m.role === 'response_liaison' && m.status === 'active').map((m) => m.id);
+  const byOrg = new Map([[ids.safenet, liaisons(ids.members)], [ids.schools, liaisons(ids.schoolMembers)]]);
+  const liaison = (org: string | null) => {
+    const list = org ? byOrg.get(org) : undefined;
+    return list?.length ? list[Math.floor(rand() * list.length)]! : null;
+  };
+
   // Insert in batches with unnest, which is far faster than row by row.
   for (let i = 0; i < reports.length; i += 500) {
     const batch = reports.slice(i, i + 500);
@@ -205,8 +213,8 @@ export async function seedReports(db: pg.Client, ids: Ids) {
         events.map((e) => e.reportId),
         events.map((e) => e.status),
         events.map((e) => e.note),
-        events.map((e) => (e.actor && e.org === ids.safenet ? ids.users.response_liaison : null)),
-        events.map((e) => (e.actor ? 'Response Liaison' : null)),
+        events.map((e) => (e.actor ? liaison(e.org) : null)),
+        events.map((e) => (e.actor && e.org ? 'Response Liaison' : null)),
         events.map((e) => e.at),
       ],
     );
@@ -216,10 +224,24 @@ export async function seedReports(db: pg.Client, ids: Ids) {
 
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
+type Plan = readonly [string, string, number, number, readonly string[], readonly string[], string];
+
+// Lanka Schools Safety Network's own programs, so its admin sees a working page.
+const schoolPlans: readonly Plan[] = [
+  ['Digital Citizenship Week', 'Healthy relationships online', -240, 7, ['Students'], ['Sinhala', 'Tamil'], 'completed'],
+  ['Prefects as Safety Champions', 'Reporting options', -120, 30, ['Students', 'Educators'], ['Sinhala'], 'completed'],
+  ['Parent Evenings: Privacy at Home', 'Digital privacy', -20, 45, ['Parents'], ['Sinhala', 'Tamil'], 'published'],
+  ['A/L Students and AI Fakes', 'Reporting options', 25, 14, ['Students'], ['English', 'Sinhala'], 'draft'],
+];
+
 export async function seedCampaigns(db: pg.Client, ids: Ids, resourceIds: string[]) {
-  const now = Date.now();
-  // [title, category, start (days from today), length in days, audiences, languages, status]
-  const plans = [
+  const safenet = await seedOrgCampaigns(db, ids.safenet, ids.users.program_coordinator!, safenetPlans, resourceIds);
+  const schools = await seedOrgCampaigns(db, ids.schools, ids.schoolUsers.program_coordinator!, schoolPlans, resourceIds);
+  return { campaigns: safenet.campaigns + schools.campaigns, sessions: safenet.sessions + schools.sessions };
+}
+
+// [title, category, start (days from today), length in days, audiences, languages, status]
+const safenetPlans: readonly Plan[] = [
     ['Back to School Digital Safety', 'Digital privacy', -330, 30, ['Students', 'Educators'], ['English', 'Sinhala'], 'completed'],
     ['Know Your Reporting Options', 'Reporting options', -270, 21, ['Parents'], ['Sinhala', 'Tamil'], 'completed'],
     ['Think Before You Share', 'Healthy relationships online', -210, 28, ['Students'], ['English', 'Sinhala', 'Tamil'], 'completed'],
@@ -230,7 +252,10 @@ export async function seedCampaigns(db: pg.Client, ids: Ids, resourceIds: string
     ['Privacy Settings Clinic', 'Digital privacy', 6, 14, ['Parents'], ['Tamil'], 'published'],
     ['Holiday Online Safety Week', 'Digital privacy', 14, 7, ['Students', 'Parents'], ['English', 'Sinhala'], 'published'],
     ['Teacher Response Workshop', 'Digital evidence', 30, 10, ['Educators'], ['English', 'Sinhala'], 'draft'],
-  ] as const;
+];
+
+async function seedOrgCampaigns(db: pg.Client, orgId: string, createdBy: string, plans: readonly Plan[], resourceIds: string[]) {
+  const now = Date.now();
 
   const campaigns: { id: string; start: number; end: number }[] = [];
   for (const [title, category, start, length, aud, langs, status] of plans) {
@@ -241,8 +266,8 @@ export async function seedCampaigns(db: pg.Client, ids: Ids, resourceIds: string
       `INSERT INTO campaigns (org_id, title, category, starts_on, ends_on, audiences, languages, resource_ids, status,
                               created_by, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11) RETURNING id`,
-      [ids.safenet, title, category, isoDate(startMs), isoDate(endMs), aud, langs, chosen.length ? chosen : resourceIds.slice(0, 1),
-        status, ids.users.program_coordinator, new Date(Math.min(startMs - 20 * DAY, now - 2 * DAY))],
+      [orgId, title, category, isoDate(startMs), isoDate(endMs), aud, langs, chosen.length ? chosen : resourceIds.slice(0, 1),
+        status, createdBy, new Date(Math.min(startMs - 20 * DAY, now - 2 * DAY))],
     );
     campaigns.push({ id: c.id, start: startMs, end: endMs });
   }
@@ -257,7 +282,7 @@ export async function seedCampaigns(db: pg.Client, ids: Ids, resourceIds: string
       await db.query(
         `INSERT INTO program_sessions (org_id, campaign_id, held_on, institution_type, institution_code, participants, modules_completed)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [ids.safenet, c.id, isoDate(day), type, `${codes[type]}-${String(1 + Math.floor(rand() * 24)).padStart(3, '0')}`,
+        [orgId, c.id, isoDate(day), type, `${codes[type]}-${String(1 + Math.floor(rand() * 24)).padStart(3, '0')}`,
           participants, Math.round(participants * (0.4 + rand() * 0.5))],
       );
       sessions++;
@@ -381,11 +406,22 @@ export async function seedNotifications(db: pg.Client, ids: Ids) {
     ['response_liaison', 'threatAlerts', 'Rising pattern: blackmail over messaging apps', 'Reports in this category have more than doubled over the last three weeks.', '/threats', 0.2, true],
     ['viewer', 'weeklySummary', 'Your weekly summary is ready', 'Reporting volume, campaign activity and new resources for last week.', '/dashboard', 4, false],
   ] as const;
-  for (const [role, kind, title, body, link, daysAgo, read] of items) {
+  const schoolItems = [
+    ['org_admin', 'caseUpdates', 'New reports to review', 'New reports were assigned to your organization this week.', '/reports', 0.6, false],
+    ['org_admin', 'campaignUpdates', 'Campaign running', '“Parent Evenings: Privacy at Home” is running.', '/programs', 20, true],
+    ['org_admin', 'threatAlerts', 'Rising pattern: AI-manipulated images', 'Reports of AI-manipulated content keep rising across the country.', '/threats', 2, false],
+    ['program_coordinator', 'campaignUpdates', 'Draft waiting for dates', '“A/L Students and AI Fakes” needs dates before it can be published.', '/programs', 1, false],
+    ['response_liaison', 'caseUpdates', 'Receipt confirmed', 'An authority confirmed receipt of a case you referred.', '/reports', 3, true],
+  ] as const;
+  const all = [
+    ...items.map(([role, ...rest]) => [ids.users[role]!, rest] as const),
+    ...schoolItems.map(([role, ...rest]) => [ids.schoolUsers[role]!, rest] as const),
+  ];
+  for (const [userId, [kind, title, body, link, daysAgo, read]] of all) {
     const at = new Date(now - daysAgo * DAY);
     await db.query(
       `INSERT INTO notifications (user_id, kind, title, body, link, created_at, read_at) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [ids.users[role], kind, title, body, link, at, read ? at : null],
+      [userId, kind, title, body, link, at, read ? at : null],
     );
   }
 }
