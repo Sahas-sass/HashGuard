@@ -35,17 +35,23 @@ Demo accounts (password `HashGuard@2026`):
 | dinithi@safenet-demo.org | Program Coordinator |
 | ayesha@safenet-demo.org | Response Liaison |
 | viewer@safenet-demo.org | Viewer |
+| ruwan@safenet-demo.org | Education Officer |
+| sanduni@safenet-demo.org | Response Liaison |
+
+`kasun@safenet-demo.org` (Viewer) is disabled, so it cannot sign in.
 
 `tharindu@safenet-demo.org` (Education Officer) is invited but has not set a
 password yet. `npm run db:setup` prints the invite link for that account.
 
 A second organization, **Lanka Schools Safety Network**
-(`admin@schools-demo.org`, same password), exists to show that partners never
-see each other's data.
+(`admin@schools-demo.org`, plus `pradeep@`, `fathima@` and `chamari@` at the
+same domain, same password), exists to show that partners never see each
+other's data. It has its own cases, campaigns, notifications and audit log.
 
 The demo data is about 1,800 fictional reports over the past year, with a
-three-week blackmail wave and rising AI-manipulated content, plus campaigns,
-sessions, resources and notifications.
+three-week blackmail wave and rising AI-manipulated content. It also has 14
+campaigns with about 80 sessions, 9 resources, notifications, and 90 days of
+audit history (sign-ins, case updates, exports, a few failed sign-ins).
 
 ## What the API covers
 
