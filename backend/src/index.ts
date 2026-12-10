@@ -5,6 +5,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { config } from './config.ts';
 import { pool } from './db.ts';
 import { accountRouter } from './routes/account.ts';
+import { analyticsRouter } from './routes/analytics.ts';
 import { auditRouter } from './routes/audit.ts';
 import { authRouter } from './routes/auth.ts';
 import { organizationRouter } from './routes/organization.ts';
@@ -23,6 +24,7 @@ app.get('/api/health', async (_req, res) => {
 });
 app.use('/api/auth', authRouter);
 app.use('/api/account', requireAuth, accountRouter);
+app.use('/api/analytics', requireAuth, analyticsRouter);
 app.use('/api/organization', requireAuth, organizationRouter);
 app.use('/api/team', requireAuth, teamRouter);
 app.use('/api/audit', requireAuth, auditRouter);
