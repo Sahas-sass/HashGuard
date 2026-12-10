@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 
 import { initials, useAuth, useUser } from '../../auth';
 import { navGroups } from '../../nav';
+import { PeriodProvider, PERIODS, periodLabel, usePeriod } from '../../period';
 import { Icon } from '../Icon';
 import './layout.css';
 
@@ -16,6 +17,32 @@ Object.assign(titles, {
 });
 
 export function AppLayout() {
+  return (
+    <PeriodProvider>
+      <Shell />
+    </PeriodProvider>
+  );
+}
+
+/** Reporting period for analytics pages; other pages ignore it. */
+function PeriodPicker() {
+  const { days, setDays } = usePeriod();
+  return (
+    <label className="topbar__btn topbar__period">
+      <Icon name="calendar" color="var(--text-body)" />
+      <span className="visually-hidden">Reporting period</span>
+      <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+        {PERIODS.map((p) => (
+          <option key={p} value={p}>
+            {periodLabel(p)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const user = useUser();
@@ -98,11 +125,7 @@ export function AppLayout() {
               <input type="search" placeholder="Search portal" />
               <kbd>⌘ K</kbd>
             </label>
-            <button type="button" className="topbar__btn">
-              <Icon name="calendar" color="var(--text-body)" />
-              01–30 Nov 2024
-              <Icon name="chevron-right-sm" size={13} color="var(--text-subtle)" />
-            </button>
+            <PeriodPicker />
             <span className="topbar__privacy">
               <Icon name="privacy-shield" color="var(--safe-ink)" />
               Privacy Protected

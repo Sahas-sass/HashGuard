@@ -29,3 +29,31 @@ export function timeAgo(iso: string | null | undefined): string {
   if (days < 7) return `${days} days ago`;
   return formatDate(iso);
 }
+
+const dayMonth = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: '2-digit', month: 'short' });
+const monthYear = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, month: 'short', year: 'numeric' });
+
+/** "11 Nov – 11 Dec 2026". */
+export function formatRange(from: string, to: string): string {
+  return `${dayMonth.format(new Date(from))} – ${formatDate(to).replace(/^(\d+) (\w{3})\w* /, '$1 $2 ')}`;
+}
+
+/** Label for a chart bucket: "04 Dec", "Wk of 30 Nov" or "Nov 2026". */
+export function bucketLabel(iso: string, granularity: 'day' | 'week' | 'month'): string {
+  const d = new Date(iso);
+  if (granularity === 'month') return monthYear.format(d);
+  if (granularity === 'week') return `Wk of ${dayMonth.format(d)}`;
+  return dayMonth.format(d);
+}
+
+/** Five evenly spaced tick labels from a list. */
+export function pickTicks(labels: string[], count = 5): string[] {
+  if (labels.length <= count) return labels;
+  return Array.from({ length: count }, (_, i) => labels[Math.round((i * (labels.length - 1)) / (count - 1))]!);
+}
+
+/** "+12%", "−8%", or "" when there is nothing to compare. */
+export function formatChange(change: number | null | undefined): string {
+  if (change === null || change === undefined) return '';
+  return change > 0 ? `+${change}%` : change < 0 ? `−${Math.abs(change)}%` : '0%';
+}

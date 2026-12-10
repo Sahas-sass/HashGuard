@@ -358,3 +358,20 @@
     display: none;
   }
 }
+
+/* Reporting period picker in the top bar */
+.topbar__period select {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding-right: 2px;
+}
+.topbar__period select:focus-visible {
+  outline: none;
+}
+.topbar__period:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
