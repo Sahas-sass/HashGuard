@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import mapUrl from '../assets/maps/sri-lanka-overview.svg';
-import { demoUser } from '../auth';
+import { useUser } from '../auth';
 import { BarList, DonutChart, Legend, LineChart, Sparkline, lineColors } from '../components/charts';
 import { Icon } from '../components/Icon';
 import { Badge, Card, CardHeader, DataTable, TextLink } from '../components/ui';
@@ -52,6 +52,7 @@ function aggregate(period: Period) {
 }
 
 export function Dashboard() {
+  const user = useUser();
   const [period, setPeriod] = useState<Period>('daily');
   const trend = useMemo(() => aggregate(period), [period]);
   const hour = new Date().getHours();
@@ -62,15 +63,15 @@ export function Dashboard() {
       <div className="dash-intro">
         <div>
           <h1 className="page-title">
-            {greeting}, {demoUser.name.split(' ')[0]}
+            {greeting}, {user.name.split(' ')[0]}
           </h1>
           <p className="page-desc">Here’s your organization’s digital safety overview.</p>
           <p className="dash-meta">
             <span>
               <Icon name="building-sm" size={16} color="#777183" />
-              {demoUser.organization}
+              {user.organization.name}
             </span>
-            <span>{demoUser.role}</span>
+            <span>{user.roleLabel}</span>
             <span>Updated 20 min ago</span>
           </p>
         </div>

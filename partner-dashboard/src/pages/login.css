@@ -292,6 +292,27 @@
   color: #6e5aaa;
 }
 
+.auth__error {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #fdecee;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: #a3243b;
+}
+
+.auth__hint {
+  margin: -8px 0 16px;
+  font-size: var(--fs-xs);
+  color: var(--text-subtle);
+}
+
+.auth__submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
 .auth__demo {
   margin-top: 20px;
   text-align: center;

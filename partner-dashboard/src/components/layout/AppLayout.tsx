@@ -1,7 +1,7 @@
 // AppLayout: fixed sidebar + sticky top bar around every signed-in page.
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
-import { demoUser, signOut } from '../../auth';
+import { initials, useAuth, useUser } from '../../auth';
 import { navGroups } from '../../nav';
 import { Icon } from '../Icon';
 import './layout.css';
@@ -18,6 +18,8 @@ Object.assign(titles, {
 export function AppLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const user = useUser();
+  const { signOut } = useAuth();
   const title = titles[pathname] ?? 'Dashboard';
 
   return (
@@ -61,19 +63,19 @@ export function AppLayout() {
 
         <div className="sidebar__footer">
           <Link to="/profile" className="user-chip">
-            <span className="user-chip__avatar">{demoUser.initials}</span>
+            <span className="user-chip__avatar">{initials(user.name)}</span>
             <span className="user-chip__text">
-              <span className="user-chip__name">{demoUser.name}</span>
-              <span className="user-chip__role">{demoUser.role}</span>
+              <span className="user-chip__name">{user.name}</span>
+              <span className="user-chip__role">{user.roleLabel}</span>
             </span>
             <Icon name="chevron-right" color="var(--text-subtle)" />
           </Link>
-          <p className="sidebar__org">{demoUser.organization}</p>
+          <p className="sidebar__org">{user.organization.name}</p>
           <button
             type="button"
             className="sidebar__signout"
-            onClick={() => {
-              signOut();
+            onClick={async () => {
+              await signOut();
               navigate('/login');
             }}
           >
@@ -110,7 +112,7 @@ export function AppLayout() {
               <span className="topbar__dot" />
             </Link>
             <Link to="/profile" className="topbar__avatar" aria-label="Open profile">
-              {demoUser.initials}
+              {initials(user.name)}
             </Link>
           </div>
         </header>

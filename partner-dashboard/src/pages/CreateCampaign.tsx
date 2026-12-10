@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { demoUser } from '../auth';
+import { useUser } from '../auth';
 import { Icon } from '../components/Icon';
 import { Button, Card, CardHeader, PageIntro } from '../components/ui';
 import './pages.css';
@@ -35,6 +35,7 @@ function toggle(list: string[], value: string) {
 }
 
 export function CreateCampaign() {
+  const user = useUser();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [saved, setSaved] = useState(false);
@@ -102,8 +103,8 @@ export function CreateCampaign() {
                     </label>
                     <label className="field">
                       <span className="field__label">Organization</span>
-                      <select className="input input--solid" defaultValue={demoUser.organization}>
-                        <option>{demoUser.organization}</option>
+                      <select className="input input--solid" defaultValue={user.organization.name}>
+                        <option>{user.organization.name}</option>
                       </select>
                     </label>
                     <label className="field">

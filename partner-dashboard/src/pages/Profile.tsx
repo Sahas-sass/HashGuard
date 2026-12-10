@@ -1,7 +1,7 @@
 // User Profile (Figma 12:9857). Changes are kept on this page only.
 import { useState } from 'react';
 
-import { demoUser } from '../auth';
+import { initials, useUser } from '../auth';
 import { Icon } from '../components/Icon';
 import { Badge, Button, Card, CardHeader, PageIntro } from '../components/ui';
 import './pages.css';
@@ -13,6 +13,7 @@ const security = [
 ];
 
 export function Profile() {
+  const user = useUser();
   const [saved, setSaved] = useState(false);
 
   return (
@@ -31,11 +32,11 @@ export function Profile() {
       <div className="split">
         <Card>
           <div className="profile-head">
-            <span className="profile-head__avatar">{demoUser.initials}</span>
+            <span className="profile-head__avatar">{initials(user.name)}</span>
             <div className="profile-head__text">
-              <h2 className="profile-head__name">{demoUser.name}</h2>
+              <h2 className="profile-head__name">{user.name}</h2>
               <p className="list-row__meta">
-                {demoUser.role} · {demoUser.organization}
+                {user.roleLabel} · {user.organization.name}
               </p>
               <Badge tone="success">Active account</Badge>
             </div>
@@ -48,15 +49,15 @@ export function Profile() {
           <form className="form-grid" onChange={() => setSaved(false)} onSubmit={(e) => e.preventDefault()}>
             <label className="field">
               <span className="field__label">Display name</span>
-              <input className="input input--solid" defaultValue={demoUser.name} />
+              <input className="input input--solid" defaultValue={user.name} />
             </label>
             <label className="field">
               <span className="field__label">Work email</span>
-              <input className="input input--solid" type="email" defaultValue={demoUser.email} />
+              <input className="input input--solid" type="email" defaultValue={user.email} />
             </label>
             <label className="field">
               <span className="field__label">Preferred language</span>
-              <select className="input input--solid" defaultValue="en">
+              <select className="input input--solid" defaultValue={user.language}>
                 <option value="en">English</option>
                 <option value="si">සිංහල (Sinhala)</option>
                 <option value="ta">தமிழ் (Tamil)</option>

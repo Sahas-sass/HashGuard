@@ -1,23 +1,40 @@
-// Sign in (Figma: "HashGuard Safety Dashboard" 12:2).
-// Frontend prototype: any email and password signs in.
+// Sign in (Figma: "HashGuard Safety Dashboard" 12:2), checked by the HashGuard API.
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
-import { demoUser, signIn } from '../auth';
+import { ApiError } from '../api';
+import { useAuth } from '../auth';
 import { Icon } from '../components/Icon';
 import './login.css';
 
 export function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState(demoUser.email);
+  const location = useLocation();
+  const { user, signIn } = useAuth();
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [resetHint, setResetHint] = useState(false);
 
-  const submit = (e: FormEvent) => {
+  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+  if (user) return <Navigate to={from} replace />;
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    signIn();
-    navigate('/dashboard');
+    setBusy(true);
+    setError('');
+    try {
+      await signIn(email, password, keepSignedIn);
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(signInMessage(err));
+      setPassword('');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -70,6 +87,12 @@ export function Login() {
           <h2 className="auth__title">Welcome back</h2>
           <p className="auth__subtitle">Sign in to the HashGuard Partner Intelligence Portal.</p>
 
+          {error ? (
+            <p className="auth__error" role="alert">
+              {error}
+            </p>
+          ) : null}
+
           <label className="field auth__field">
             <span className="field__label">Work email</span>
             <input
@@ -110,13 +133,16 @@ export function Login() {
               <input type="checkbox" checked={keepSignedIn} onChange={(e) => setKeepSignedIn(e.target.checked)} />
               Keep me signed in
             </label>
-            <button type="button" className="auth__link">
+            <button type="button" className="auth__link" aria-expanded={resetHint} onClick={() => setResetHint((v) => !v)}>
               Forgot password?
             </button>
           </div>
+          {resetHint ? (
+            <p className="auth__hint">Ask your Organization Admin to reset your password from Team Members.</p>
+          ) : null}
 
-          <button type="submit" className="auth__submit">
-            Sign in securely
+          <button type="submit" className="auth__submit" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in securely'}
             <Icon name="arrow-right" color="#fff" />
           </button>
 
@@ -129,9 +155,27 @@ export function Login() {
             Check organization access status
           </button>
 
-          <p className="auth__demo">Demo portal: any email and password will sign in.</p>
+          {import.meta.env.DEV ? (
+            <p className="auth__demo">
+              Local demo: dinithi@safenet-demo.org or malith@safenet-demo.org (admin), password HashGuard@2026
+            </p>
+          ) : null}
         </form>
       </section>
     </div>
   );
+}
+
+function signInMessage(err: unknown): string {
+  if (!(err instanceof ApiError)) return 'Something went wrong. Please try again.';
+  switch (err.code) {
+    case 'invalid_credentials':
+      return 'That email and password do not match an active partner account.';
+    case 'locked':
+      return `Too many failed attempts. Try again in ${String(err.data.minutes ?? 15)} minutes.`;
+    case 'offline':
+      return 'The HashGuard API is not reachable. Start it with `npm run dev` in backend/.';
+    default:
+      return 'Sign-in failed. Please try again.';
+  }
 }

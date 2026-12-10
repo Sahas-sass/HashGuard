@@ -1,7 +1,7 @@
 // Organization Settings (Figma 12:8661).
 import { Link, useNavigate } from 'react-router-dom';
 
-import { signOut } from '../auth';
+import { useAuth } from '../auth';
 import { Icon } from '../components/Icon';
 import { Card, CardHeader, PageIntro } from '../components/ui';
 import './pages.css';
@@ -15,6 +15,7 @@ const sections = [
 
 export function Settings() {
   const navigate = useNavigate();
+  const { signOut } = useAuth();
 
   return (
     <>
@@ -61,8 +62,8 @@ export function Settings() {
             <button
               type="button"
               className="link-list__item link-list__item--danger"
-              onClick={() => {
-                signOut();
+              onClick={async () => {
+                await signOut();
                 navigate('/login');
               }}
             >
