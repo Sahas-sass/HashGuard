@@ -1127,3 +1127,20 @@ button.status-card:hover {
   font-weight: 600;
   color: var(--text);
 }
+
+/* Help articles */
+.article {
+  border-bottom: 1px solid var(--border);
+}
+.article:last-child {
+  border-bottom: 0;
+}
+.article summary {
+  padding: 14px 0;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.article .reader {
+  padding-bottom: 6px;
+}
