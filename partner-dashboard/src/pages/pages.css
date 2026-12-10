@@ -1041,3 +1041,77 @@ button.link-list__item {
   gap: 8px;
   margin-top: 8px;
 }
+
+/* Reports: status cards filter the table */
+button.status-card {
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+button.status-card:hover {
+  box-shadow: 0 0 0 1px var(--border-outline);
+}
+.status-card.is-active {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+/* Case dialog */
+.case {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.case__form {
+  padding-left: 24px;
+  border-left: 1px solid var(--border);
+}
+@media (max-width: 760px) {
+  .case {
+    grid-template-columns: 1fr;
+  }
+  .case__form {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+.timeline {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.timeline li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 0 0 14px;
+}
+.timeline li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+.timeline__dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.timeline__dot--warning {
+  background: #d79a3a;
+}
+.timeline__dot--info {
+  background: #2b8dc4;
+}
+.timeline__dot--danger {
+  background: #d0606f;
+}
+.timeline__dot--success {
+  background: #3e9a5f;
+}
