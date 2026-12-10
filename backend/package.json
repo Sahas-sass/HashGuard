@@ -9,7 +9,8 @@
     "start": "tsx src/index.ts",
     "dev:all": "concurrently -n api,web -c magenta,cyan \"npm run dev\" \"npm --prefix ../partner-dashboard run dev\"",
     "db:setup": "tsx db/setup.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify-export": "tsx src/verify-export.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

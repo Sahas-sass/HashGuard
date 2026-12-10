@@ -19,7 +19,7 @@ export function AppLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const user = useUser();
-  const { signOut } = useAuth();
+  const { signOut, can } = useAuth();
   const title = titles[pathname] ?? 'Dashboard';
 
   return (
@@ -43,7 +43,7 @@ export function AppLayout() {
                 <Icon name="chevron-section" size={12} color="var(--text-section)" className="nav-group__chevron" />
               </summary>
               <ul>
-                {group.items.map((item) => (
+                {group.items.filter((item) => !item.permission || can(item.permission)).map((item) => (
                   <li key={item.path}>
                     <NavLink to={item.path} className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}>
                       {({ isActive }) => (

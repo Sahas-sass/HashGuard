@@ -37,7 +37,37 @@ Demo accounts (password `HashGuard@2026`):
 | viewer@safenet-demo.org | Viewer |
 
 `tharindu@safenet-demo.org` (Education Officer) is invited but has not set a
-password, so it cannot sign in.
+password yet. `npm run db:setup` prints the invite link for that account.
+
+## What the API covers so far
+
+| Endpoint | Who | What |
+|---|---|---|
+| `/api/auth/*` | anyone | sign in/out, current person, accept an invitation |
+| `GET /api/organization` | signed in | the person's own organization |
+| `PATCH /api/organization` | Organization Admin | edit contact email, number, region, about |
+| `GET /api/team` | Admin, Program Coordinator | members of the organization |
+| `POST /api/team/invite`, `PATCH/DELETE /api/team/:id` | Organization Admin | invite, change role, disable/restore, withdraw invite |
+| `GET /api/audit`, `/api/audit/export` | Organization Admin | filtered, paged audit log and signed CSV export |
+
+Every query is limited to the signed-in person's organization. Nobody can
+change their own role or access, so an organization always keeps an admin.
+
+There is no email server in the local build: inviting someone shows a
+one-time link (valid 7 days) to send them yourself. Only a hash of the link's
+token is stored.
+
+## Checking an audit export
+
+Exports end with a line holding an HMAC-SHA256 signature of everything above
+it. To check that a file has not been edited:
+
+```
+npm run verify-export -- path/to/hashguard-audit-2026-12-10.csv
+```
+
+The check uses `JWT_SECRET`, so it only works with the same `.env` that
+produced the export.
 
 ## How sign-in works
 
@@ -61,4 +91,5 @@ password, so it cannot sign in.
 | `npm run dev` | API only, restarts on change (port 4000) |
 | `npm run dev:all` | API and dashboard together |
 | `npm run db:setup` | Create / reset the database with demo data |
+| `npm run verify-export -- <file>` | Check a signed audit export |
 | `npm run typecheck` | TypeScript check |

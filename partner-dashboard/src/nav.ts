@@ -1,6 +1,8 @@
 // Sidebar navigation, grouped as in the Figma frames.
+import type { Permission } from './auth';
 
-export type NavItem = { label: string; path: string; icon: string; badge?: number };
+/** `permission`: hidden for roles without it (the API refuses them anyway). */
+export type NavItem = { label: string; path: string; icon: string; badge?: number; permission?: Permission };
 export type NavGroup = { label: string; items: NavItem[] };
 
 export const navGroups: NavGroup[] = [
@@ -25,8 +27,8 @@ export const navGroups: NavGroup[] = [
     label: 'Organization',
     items: [
       { label: 'Organization Profile', path: '/organization', icon: 'nav-org' },
-      { label: 'Team Members', path: '/team', icon: 'nav-team' },
-      { label: 'Activity & Audit Logs', path: '/audit', icon: 'nav-audit' },
+      { label: 'Team Members', path: '/team', icon: 'nav-team', permission: 'team.view' },
+      { label: 'Activity & Audit Logs', path: '/audit', icon: 'nav-audit', permission: 'audit.view' },
     ],
   },
   {

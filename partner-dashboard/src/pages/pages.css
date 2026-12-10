@@ -851,3 +851,121 @@ button.link-list__item {
   font-size: var(--fs-xs);
   color: #96909f;
 }
+
+/* ---------- Live data pages: team, organization, audit ---------- */
+
+.mb {
+  margin-bottom: 16px;
+}
+
+.member-cell {
+  display: grid;
+  gap: 2px;
+}
+
+.member-cell__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.member-cell__you {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-tint);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--primary-strong);
+}
+
+.member-cell__email {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.perm-table {
+  min-width: 760px;
+}
+
+.perm-table th:not(:first-child),
+.perm-table__cell {
+  text-align: center;
+}
+
+.perm-yes {
+  font-weight: 800;
+  color: var(--success-ink);
+}
+
+.perm-no {
+  color: var(--text-section);
+}
+
+.modal-form {
+  display: grid;
+  gap: 16px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.invite-link {
+  display: grid;
+  gap: 10px;
+}
+
+.invite-link__row {
+  display: flex;
+  gap: 8px;
+}
+
+.invite-link__row .input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+
+.danger-zone {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-row);
+}
+
+.danger-zone__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn--danger {
+  border-color: #f0c9cf;
+  color: var(--danger-ink);
+}
+
+.btn--danger:hover {
+  background: var(--danger-bg);
+}
+
+.date-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.date-range input {
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  color: var(--text-body);
+}

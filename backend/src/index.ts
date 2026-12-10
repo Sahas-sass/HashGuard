@@ -4,7 +4,11 @@ import express, { type NextFunction, type Request, type Response } from 'express
 
 import { config } from './config.ts';
 import { pool } from './db.ts';
+import { auditRouter } from './routes/audit.ts';
 import { authRouter } from './routes/auth.ts';
+import { organizationRouter } from './routes/organization.ts';
+import { teamRouter } from './routes/team.ts';
+import { requireAuth } from './session.ts';
 
 const app = express();
 app.disable('x-powered-by');
@@ -16,6 +20,9 @@ app.get('/api/health', async (_req, res) => {
   res.json({ ok: true });
 });
 app.use('/api/auth', authRouter);
+app.use('/api/organization', requireAuth, organizationRouter);
+app.use('/api/team', requireAuth, teamRouter);
+app.use('/api/audit', requireAuth, auditRouter);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'not_found' });

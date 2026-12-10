@@ -3,6 +3,8 @@
 // Run with `npm run db:setup`. Everything in the database is replaced.
 import { readFileSync } from 'node:fs';
 
+import { createHash, randomBytes } from 'node:crypto';
+
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
 
@@ -25,6 +27,7 @@ await admin.end();
 
 // 2. Rebuild the tables and seed them in one transaction.
 const db = new pg.Client({ database });
+let inviteLink = '';
 await db.connect();
 try {
   await db.query('BEGIN');
@@ -65,6 +68,14 @@ try {
     ids[role] = u.id;
   }
 
+  // Tharindu has an open invitation, so the invite flow can be shown.
+  const inviteToken = randomBytes(32).toString('base64url');
+  await db.query(
+    `UPDATE users SET invite_token_hash = $2, invite_expires_at = now() + interval '7 days', invited_by = $3 WHERE id = $1`,
+    [ids.education_officer, createHash('sha256').update(inviteToken).digest('hex'), ids.org_admin],
+  );
+  inviteLink = `http://localhost:5173/invite/${inviteToken}`;
+
   // Earlier activity, so the audit log is not empty on first open.
   const history = [
     ['Team invitation sent', 'org_admin', 'Organization Admin', '2024-11-17T14:06:00+05:30', 'Team management', 'Success'],
@@ -90,4 +101,5 @@ try {
 }
 
 console.log(`Database ${database} is ready.`);
+console.log(`Invite link for Tharindu (Education Officer): ${inviteLink}`);
 console.log(`Demo sign-in: dinithi@safenet-demo.org (or malith@ for Organization Admin) / ${DEMO_PASSWORD}`);

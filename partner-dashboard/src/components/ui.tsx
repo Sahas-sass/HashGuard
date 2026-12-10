@@ -1,5 +1,5 @@
 // Shared UI pieces used across the partner portal pages.
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import { Icon } from './Icon';
@@ -138,9 +138,11 @@ type DataTableProps<T> = {
   caption: string;
   /** Adds a trailing chevron column. */
   chevron?: boolean;
+  /** Shown in place of rows when there are none. */
+  empty?: ReactNode;
 };
 
-export function DataTable<T>({ columns, rows, rowKey, caption, chevron }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, rowKey, caption, chevron, empty }: DataTableProps<T>) {
   return (
     <div className="table-wrap">
       <table className="table">
@@ -160,6 +162,13 @@ export function DataTable<T>({ columns, rows, rowKey, caption, chevron }: DataTa
           </tr>
         </thead>
         <tbody>
+          {rows.length === 0 && empty ? (
+            <tr>
+              <td className="table__empty" colSpan={columns.length + (chevron ? 1 : 0)}>
+                {empty}
+              </td>
+            </tr>
+          ) : null}
           {rows.map((r) => (
             <tr key={rowKey(r)}>
               {columns.map((c) => (
@@ -190,5 +199,107 @@ export function PrivacyStrip({ children }: { children: ReactNode }) {
         <strong>Privacy protected.</strong> {children}
       </span>
     </p>
+  );
+}
+
+/* ---------- Alerts and states ---------- */
+
+export function Alert({ tone = 'danger', children }: { tone?: 'danger' | 'success' | 'info'; children: ReactNode }) {
+  return (
+    <p className={`alert alert--${tone}`} role={tone === 'danger' ? 'alert' : 'status'}>
+      {children}
+    </p>
+  );
+}
+
+/** Loading, error or no-access state for a whole page or card. */
+export function LoadState({ loading, error, onRetry }: { loading?: boolean; error?: string; onRetry?: () => void }) {
+  if (error) {
+    return (
+      <div className="load-state">
+        <p>{error}</p>
+        {onRetry ? (
+          <Button variant="outline" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+  return loading ? <p className="load-state">Loading…</p> : null;
+}
+
+/* ---------- Modal ---------- */
+
+type ModalProps = {
+  title: string;
+  description?: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+};
+
+/** A dialog on the native <dialog> element: focus trap and Esc come for free. */
+export function Modal({ title, description, onClose, children, footer, wide }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className={`modal${wide ? ' modal--wide' : ''}`}
+      aria-labelledby="modal-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal__box">
+        <div className="modal__head">
+          <div>
+            <h2 id="modal-title" className="modal__title">
+              {title}
+            </h2>
+            {description ? <p className="card-subtitle">{description}</p> : null}
+          </div>
+          <button type="button" className="modal__close" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
+        </div>
+        <div className="modal__body">{children}</div>
+        {footer ? <div className="modal__foot">{footer}</div> : null}
+      </div>
+    </dialog>
+  );
+}
+
+/* ---------- Pagination ---------- */
+
+export function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const last = Math.min(total, page * pageSize);
+  return (
+    <div className="pager">
+      <span>
+        {first}–{last} of {total}
+      </span>
+      <span className="pager__buttons">
+        <Button variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          Previous
+        </Button>
+        <Button variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+          Next
+        </Button>
+      </span>
+    </div>
   );
 }

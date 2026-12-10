@@ -43,6 +43,19 @@ export function issueSessionCookie(res: Response, sessionId: string, userId: str
   });
 }
 
+/** Creates a session row for the person and sets the cookie. */
+export async function startSession(req: Request, res: Response, userId: string, keepSignedIn: boolean) {
+  const expiresAt = new Date(
+    Date.now() + (keepSignedIn ? config.keepSignedInDays * 24 : config.sessionHours) * 3_600_000,
+  );
+  const [session] = await query<{ id: string }>(
+    'INSERT INTO sessions (user_id, user_agent, expires_at) VALUES ($1, $2, $3) RETURNING id',
+    [userId, String(req.get('user-agent') ?? '').slice(0, 300), expiresAt],
+  );
+  await query('UPDATE users SET last_active_at = now() WHERE id = $1', [userId]);
+  issueSessionCookie(res, session.id, userId, expiresAt, keepSignedIn);
+}
+
 export function clearSessionCookie(res: Response) {
   res.clearCookie(COOKIE, { path: '/api' });
 }

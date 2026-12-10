@@ -313,6 +313,25 @@
   cursor: progress;
 }
 
+.auth--single {
+  grid-template-columns: 1fr;
+  background: var(--bg);
+}
+
+.auth__brand-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.auth__hint--after {
+  margin: 8px 0 18px;
+}
+
 .auth__demo {
   margin-top: 20px;
   text-align: center;

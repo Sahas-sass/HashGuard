@@ -20,7 +20,8 @@ CREATE TABLE organizations (
   region          text NOT NULL,
   about           text NOT NULL DEFAULT '',
   verified_at     timestamptz,
-  created_at      timestamptz NOT NULL DEFAULT now()
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now()
 );
 
 -- Partner staff accounts. Roles match the dashboard's role-based access.
@@ -37,6 +38,10 @@ CREATE TABLE users (
   language             text NOT NULL DEFAULT 'en' CHECK (language IN ('en', 'si', 'ta')),
   password_changed_at  timestamptz,
   last_active_at       timestamptz,
+  -- Invitations: only a SHA-256 hash of the invite link's token is stored.
+  invite_token_hash    text UNIQUE,
+  invite_expires_at    timestamptz,
+  invited_by           uuid REFERENCES users(id) ON DELETE SET NULL,
   created_at           timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX users_email_key ON users (lower(email));

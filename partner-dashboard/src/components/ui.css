@@ -390,6 +390,138 @@ button.list-row:hover {
   color: var(--text-muted);
 }
 
+/* Alerts, states, pager */
+
+.alert {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.alert--danger { background: var(--danger-bg); color: #a3243b; }
+.alert--success { background: var(--success-bg); color: var(--success-ink); }
+.alert--info { background: var(--info-bg); color: var(--info-ink); }
+
+.load-state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.table__empty {
+  padding: 32px 12px !important;
+  text-align: center;
+  color: var(--text-muted) !important;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.pager__buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.pager .btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: var(--fs-sm);
+}
+
+/* Modal */
+
+.modal {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(37, 36, 58, 0.22);
+  color: var(--text);
+}
+
+.modal--wide {
+  width: min(860px, calc(100vw - 32px));
+}
+
+.modal::backdrop {
+  background: rgba(37, 36, 58, 0.42);
+}
+
+.modal__box {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+}
+
+.modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 12px;
+}
+
+.modal__title {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.modal__close {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--text-body);
+}
+
+.modal__body {
+  display: grid;
+  gap: 16px;
+  padding: 8px 24px 20px;
+  overflow-y: auto;
+}
+
+.modal__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px 22px;
+  border-top: 1px solid var(--border-row);
+}
+
+.field__error {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: #a3243b;
+}
+
+textarea.input {
+  height: auto;
+  min-height: 110px;
+  padding: 12px 14px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
 @media (max-width: 760px) {
   .page-intro {
     flex-direction: column;

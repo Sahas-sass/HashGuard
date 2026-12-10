@@ -35,6 +35,8 @@ type AuthState = {
   user: User | null | undefined;
   signIn: (email: string, password: string, keepSignedIn: boolean) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Uses a profile the API returned after signing someone in (invites). */
+  adopt: (user: User) => void;
   can: (permission: Permission) => boolean;
 };
 
@@ -64,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthState>(
-    () => ({ user, signIn, signOut, can: (p) => !!user?.permissions.includes(p) }),
+    () => ({ user, signIn, signOut, adopt: setUser, can: (p) => !!user?.permissions.includes(p) }),
     [user, signIn, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

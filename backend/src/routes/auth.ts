@@ -6,7 +6,8 @@ import { audit } from '../audit.ts';
 import { config } from '../config.ts';
 import { query } from '../db.ts';
 import { permissionsFor, roles, type Role } from '../roles.ts';
-import { clearSessionCookie, issueSessionCookie, requireAuth } from '../session.ts';
+import { clearSessionCookie, requireAuth, startSession } from '../session.ts';
+import { hashToken, passwordProblem, str } from '../util.ts';
 
 export const authRouter = Router();
 
@@ -64,14 +65,6 @@ authRouter.post('/login', async (req, res) => {
     return res.status(401).json({ error: 'invalid_credentials' });
   }
 
-  const expiresAt = new Date(
-    Date.now() + (keepSignedIn ? config.keepSignedInDays * 24 : config.sessionHours) * 3_600_000,
-  );
-  const [session] = await query<{ id: string }>(
-    'INSERT INTO sessions (user_id, user_agent, expires_at) VALUES ($1, $2, $3) RETURNING id',
-    [user.id, String(req.get('user-agent') ?? '').slice(0, 300), expiresAt],
-  );
-  await query('UPDATE users SET last_active_at = now() WHERE id = $1', [user.id]);
   await query('DELETE FROM login_attempts WHERE lower(email) = $1', [email]);
   await audit({
     orgId: user.org_id,
@@ -81,7 +74,7 @@ authRouter.post('/login', async (req, res) => {
     category: 'Authentication',
   });
 
-  issueSessionCookie(res, session.id, user.id, expiresAt, keepSignedIn);
+  await startSession(req, res, user.id, keepSignedIn);
   res.json(await profile(user.id));
 });
 
@@ -101,6 +94,51 @@ authRouter.post('/logout', requireAuth, async (req, res) => {
 
 authRouter.get('/me', requireAuth, async (req, res) => {
   res.json(await profile(req.user!.id));
+});
+
+// Invitations: the link from Team Members carries a one-time token.
+
+type InviteRow = { id: string; org_id: string; name: string; email: string; role: Role; org_name: string };
+
+async function findInvite(token: string): Promise<InviteRow | undefined> {
+  if (!token) return undefined;
+  const [row] = await query<InviteRow>(
+    `SELECT u.id, u.org_id, u.name, u.email, u.role, o.name AS org_name
+       FROM users u JOIN organizations o ON o.id = u.org_id
+      WHERE u.invite_token_hash = $1 AND u.status = 'invited' AND u.invite_expires_at > now()`,
+    [hashToken(token)],
+  );
+  return row;
+}
+
+authRouter.get('/invite/:token', async (req, res) => {
+  const invite = await findInvite(req.params.token);
+  if (!invite) return res.status(404).json({ error: 'invite_invalid' });
+  res.json({ name: invite.name, email: invite.email, roleLabel: roles[invite.role], organization: invite.org_name });
+});
+
+authRouter.post('/invite/accept', async (req, res) => {
+  const invite = await findInvite(str(req.body?.token, 100));
+  if (!invite) return res.status(404).json({ error: 'invite_invalid' });
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const problem = passwordProblem(password);
+  if (problem) return res.status(400).json({ error: 'weak_password', message: problem });
+
+  await query(
+    `UPDATE users SET password_hash = $2, status = 'active', password_changed_at = now(),
+                      invite_token_hash = NULL, invite_expires_at = NULL
+      WHERE id = $1`,
+    [invite.id, await bcrypt.hash(password, 12)],
+  );
+  await audit({
+    orgId: invite.org_id,
+    actorId: invite.id,
+    actorRole: roles[invite.role],
+    event: 'Invitation accepted',
+    category: 'Team management',
+  });
+  await startSession(req, res, invite.id, false);
+  res.json(await profile(invite.id));
 });
 
 type ProfileRow = {
