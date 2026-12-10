@@ -112,7 +112,8 @@ export function LineChart({ labels, series, ticks, max, height = 240, unit = 're
   const [hover, setHover] = useState<number | null>(null);
 
   const visible = series.flatMap((s) => s.values).filter((v): v is number => v !== null);
-  const top = max ?? Math.max(15, Math.ceil(Math.max(0, ...visible) / 15) * 15);
+  // Round the top up to a multiple of 20, so quarter gridlines land on whole numbers.
+  const top = max ?? Math.max(20, Math.ceil(Math.max(0, ...visible) / 20) * 20);
   const innerW = W - PAD.left - PAD.right;
   const innerH = height - PAD.top - PAD.bottom;
   const x = (i: number) => PAD.left + (labels.length === 1 ? 0 : (i / (labels.length - 1)) * innerW);

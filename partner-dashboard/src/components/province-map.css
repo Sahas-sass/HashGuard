@@ -65,3 +65,7 @@ button.pmap__tile:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
+.pmap + .legend {
+  margin-top: 16px;
+  justify-content: center;
+}
