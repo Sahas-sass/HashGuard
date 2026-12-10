@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { initials, useAuth, useUser } from '../../auth';
 import { navGroups } from '../../nav';
 import { PeriodProvider, PERIODS, periodLabel, usePeriod } from '../../period';
+import { UnreadProvider, useUnread } from '../../unread';
 import { Icon } from '../Icon';
 import './layout.css';
 
@@ -19,7 +20,9 @@ Object.assign(titles, {
 export function AppLayout() {
   return (
     <PeriodProvider>
-      <Shell />
+      <UnreadProvider>
+        <Shell />
+      </UnreadProvider>
     </PeriodProvider>
   );
 }
@@ -48,6 +51,7 @@ function Shell() {
   const user = useUser();
   const { signOut, can } = useAuth();
   const title = titles[pathname] ?? 'Dashboard';
+  const { unread } = useUnread();
 
   return (
     <div className="app">
@@ -77,7 +81,11 @@ function Shell() {
                         <>
                           <Icon name={item.icon} color={isActive ? 'var(--primary-strong)' : 'var(--text-nav)'} />
                           <span>{item.label}</span>
-                          {item.badge ? <span className="nav-link__badge">{item.badge}</span> : null}
+                          {item.path === '/notifications' && unread ? (
+                            <span className="nav-link__badge" aria-label={`${unread} unread`}>
+                              {unread}
+                            </span>
+                          ) : null}
                         </>
                       )}
                     </NavLink>
@@ -130,9 +138,9 @@ function Shell() {
               <Icon name="privacy-shield" color="var(--safe-ink)" />
               Privacy Protected
             </span>
-            <Link to="/notifications" className="topbar__icon" aria-label="Notifications, 3 unread">
+            <Link to="/notifications" className="topbar__icon" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}>
               <Icon name="bell" color="var(--text-body)" />
-              <span className="topbar__dot" />
+              {unread ? <span className="topbar__dot" /> : null}
             </Link>
             <Link to="/profile" className="topbar__avatar" aria-label="Open profile">
               {initials(user.name)}

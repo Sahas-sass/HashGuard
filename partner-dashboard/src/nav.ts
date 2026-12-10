@@ -2,7 +2,7 @@
 import type { Permission } from './auth';
 
 /** `permission`: hidden for roles without it (the API refuses them anyway). */
-export type NavItem = { label: string; path: string; icon: string; badge?: number; permission?: Permission };
+export type NavItem = { label: string; path: string; icon: string; permission?: Permission };
 export type NavGroup = { label: string; items: NavItem[] };
 
 export const navGroups: NavGroup[] = [
@@ -34,7 +34,7 @@ export const navGroups: NavGroup[] = [
   {
     label: 'System',
     items: [
-      { label: 'Notifications', path: '/notifications', icon: 'nav-notifications', badge: 3 },
+      { label: 'Notifications', path: '/notifications', icon: 'nav-notifications' },
       { label: 'Settings', path: '/settings', icon: 'nav-settings' },
       { label: 'Help & Support', path: '/help', icon: 'nav-help' },
     ],
